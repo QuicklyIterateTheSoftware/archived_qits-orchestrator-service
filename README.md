@@ -54,8 +54,7 @@ so what comes after it still runs.
 {"pins": {"deployments":       <the deployments answer, verbatim>,
           "dependencies":      <the maintenance answer, verbatim>,
           "workspaceLaunches": <the workspaces answer, verbatim>,
-          "projectLaunches":   <the projects answer, verbatim>,
-          "ciDaemon":          {}}}
+          "projectLaunches":   <the projects answer, verbatim>}}
 ```
 
 qits-artifacts uses these instead of its own HTTP readers; a missing member means that source is
@@ -63,20 +62,15 @@ unanswered, which makes the plan not executable and aborts a sweep. The readers 
 this is the one component holding an idp client for every peer — theirs had no credential and were
 401-ing.
 
-**`ciDaemon` is always `{}`: qits-ci is retired, and `pins.ci` went with it** (qits-3874). The step
+**qits-ci is retired, and `pins.ci` went with it** (qits-3874). The step
 read qits-ci's daemon ladder (`GET /ci/api/daemon`), the `qits-ci-daemon` versions qits-ci was
 rolling out. qits-3382 retired qits-ci and that daemon, so from 2026-12-11 the read failed with a
 ConnectException on every run — and since every deleter depends on every pin read, every deleter
 but the mirror's (which has its own pins) was skipped on every run. The read is gone because what it pinned is needed by nothing: it kept only
 qits-ci's own daemon versions, and a daemon any manifest still carries is kept by `pins.dependencies`
-(its `daemon` ecosystem). The member is not gone, because both receivers of the `pins` object still
-require it: the githost's tag sweep answers 400 to a body without `ciDaemon`, and qits-artifacts reads
-an absent member as an unanswered source and refuses. `{}` is a ladder naming no daemon, which both
-read as "nothing is pinned here". It goes, here alone, once both stop requiring it — each ignores a
-member it does not know. Until qits-artifacts-goservice re-records its supplied-pins states with `{}`
-there, the consumer pact rows for `planGcWithSuppliedPins`, `sweepGc` and
-`planGcRepositoriesWithSuppliedPins` stay out of the qits-artifacts pact and report what they need
-(`GcContract.retiredCiDaemon`). Runs recorded before the removal still carry a `pins.ci` row.
+(its `daemon` ecosystem). Its `ciDaemon` member travelled as `{}` until both receivers stopped
+requiring it — the githost's tag sweep from 2026.1213.220939, qits-artifacts from 2026.1213.221827 —
+and is not sent since (qits-3878). Runs recorded before the removal still carry a `pins.ci` row.
 
 **Three of the four sources are CONSUMPTION rather than deployment**, and that is why the first
 could not stand in for them: nothing deploys the library a pom pins, and nothing deploys the

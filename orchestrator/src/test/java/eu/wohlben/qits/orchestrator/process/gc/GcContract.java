@@ -540,53 +540,17 @@ final class GcContract {
         arrange);
   }
 
-  /**
-   * What {@code interaction}'s recording needs before it is the request this service sends, when it
-   * is not (qits-3874); empty otherwise.
-   *
-   * <p>qits-ci is retired (qits-3382) and the {@code pins.ci} read went with it, so every {@code
-   * pins} body carries {@code "ciDaemon": {}} ({@link GcPins#RETIRED_CI_DAEMON}). A provider that
-   * recorded its request with qits-ci's daemon ladder in that member recorded a request no step and
-   * no door makes any more: the pact mock would refuse the real one. Such a row stays out of the
-   * pact file and its test reports this sentence, the same treatment as an operation the pinned
-   * golden masters do not record — and the pin bump that brings in a recording with {@code
-   * "ciDaemon": {}} (or none) switches it back on.
-   */
-  static Optional<String> retiredCiDaemon(GoldenMasters masters, GoldenInteraction interaction) {
-    if (!masters.recorded(interaction.state(), interaction.operationId())) {
-      return Optional.empty();
-    }
-    JsonNode body = masters.operation(interaction.state(), interaction.operationId()).body();
-    JsonNode daemon = body == null ? null : body.path("pins").get(GcPins.RETIRED_CI_DAEMON);
-    if (daemon == null || (daemon.isObject() && daemon.isEmpty())) {
-      return Optional.empty();
-    }
-    return Optional.of(
-        masters.repository() + " recorded '" + interaction.operationId() + "' ["
-            + interaction.state() + "] with qits-ci's daemon pin in pins."
-            + GcPins.RETIRED_CI_DAEMON + "; qits-ci is retired (qits-3382) and this service sends {}"
-            + " there (qits-3874) — needs: a recording whose pins." + GcPins.RETIRED_CI_DAEMON
-            + " is {} or absent");
-  }
-
-  /** {@link #retiredCiDaemon} for a gc row. */
-  static Optional<String> retiredCiDaemon(Row row) {
-    return retiredCiDaemon(masters(row), row.interaction());
-  }
-
   /** The pact against each peer, its rows in table order (the pact file sorts). */
   static ConsumerPact pact(String target) {
     List<GoldenInteraction> rows = new ArrayList<>();
     for (Row row : ROWS) {
-      if (row.target().equals(target) && retiredCiDaemon(row).isEmpty()) {
+      if (row.target().equals(target)) {
         rows.add(row.interaction());
       }
     }
     if (target.equals(PeerTarget.ARTIFACTS)) {
       // Left out of the file while the pinned golden masters do not record them (ConsumerPact).
-      CLEANUP.stream()
-          .filter(row -> retiredCiDaemon(ARTIFACTS, row.interaction()).isEmpty())
-          .forEach(row -> rows.add(row.interaction()));
+      CLEANUP.forEach(row -> rows.add(row.interaction()));
     }
     if (target.equals(PeerTarget.IDP)) {
       rows.add(TOKEN_MINT);
@@ -652,10 +616,7 @@ final class GcContract {
   }
 
   /**
-   * {@code pins: {deployments, dependencies, workspaceLaunches, projectLaunches}}. {@code ciDaemon}
-   * is seeded by nothing: the step sends {@code {}} there whatever was read ({@link
-   * GcPins#RETIRED_CI_DAEMON}), and a recording that carries anything else is {@link
-   * #retiredCiDaemon pending}.
+   * {@code pins: {deployments, dependencies, workspaceLaunches, projectLaunches}}.
    */
   private static void pinsFromBody(JsonNode recorded, GcConfig config, RunContext context) {
     JsonNode pins = recorded.path("pins");

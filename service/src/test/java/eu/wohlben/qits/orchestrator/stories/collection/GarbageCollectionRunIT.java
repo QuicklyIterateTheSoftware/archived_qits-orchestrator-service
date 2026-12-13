@@ -275,11 +275,10 @@ public class GarbageCollectionRunIT {
             && planRequest.contains("\"workspaceLaunches\"")
             && planRequest.contains("\"projectLaunches\""),
         "the registry plan did not carry all four pin sources: " + planRequest);
-    // qits-ci is retired (qits-3874): its member rides as {}, which qits-artifacts reads as a ladder
-    // naming no daemon — absent, it would read as an unanswered source and refuse the plan.
+    // qits-ci is retired (qits-3874), and its empty member left the body with qits-3878.
     assertTrue(
-        planRequest.contains("\"ciDaemon\":{}"),
-        "the retired qits-ci member is not {}: " + planRequest);
+        !planRequest.contains("\"ciDaemon\""),
+        "the retired qits-ci member is still sent: " + planRequest);
     assertTrue(
         !planRequest.contains("\"configuredImages\""),
         "qits-configuration holds no image pins any more (qits-1176): " + planRequest);

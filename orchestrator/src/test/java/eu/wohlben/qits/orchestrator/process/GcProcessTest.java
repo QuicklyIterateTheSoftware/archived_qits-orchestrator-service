@@ -564,9 +564,9 @@ class GcProcessTest {
                         || s.dependsOn().contains("mirror.sweep"),
                     s.id() + " depends on a mirror step: " + s.dependsOn()));
     // …and they are in no other store's pin body: the artifacts plan and the tag sweep carry the
-    // four sources and the retired ciDaemon member, and nothing else.
-    assertEquals(5, json(peers.bodiesFor(PLAN).getFirst()).get("pins").size());
-    assertEquals(5, json(peers.bodiesFor(TAGS).getFirst()).get("pins").size());
+    // four sources, and nothing else — not even the retired ciDaemon member (qits-3878).
+    assertEquals(4, json(peers.bodiesFor(PLAN).getFirst()).get("pins").size());
+    assertEquals(4, json(peers.bodiesFor(TAGS).getFirst()).get("pins").size());
   }
 
   @Test
@@ -824,11 +824,11 @@ class GcProcessTest {
     JsonNode body = json(peers.bodiesFor(TAGS).getFirst());
     assertFalse(body.get("dryRun").asBoolean());
     JsonNode pins = body.get("pins");
-    // The same pins object artifacts.plan sends, verbatim — all four sources, and the retired
-    // qits-ci member as {}: the githost answers 400 to a body without it (qits-3874).
+    // The same pins object artifacts.plan sends, verbatim — all four sources, and no retired qits-ci
+    // member: the githost stopped requiring ciDaemon (qits-3878).
     assertEquals(
         "qits-ci", pins.get("deployments").get("pins").get(0).get("applicationName").asText());
-    assertEquals(JSON.createObjectNode(), pins.get("ciDaemon"));
+    assertFalse(pins.has("ciDaemon"), "the retired qits-ci member is not sent (qits-3878)");
     assertEquals(
         "eu.wohlben.qits:qits-blobstore",
         pins.get("dependencies").get("pins").get(0).get("name").asText());
@@ -976,7 +976,7 @@ class GcProcessTest {
   }
 
   @Test
-  void thePinsGoToArtifactsVerbatimUnderTheFourNamesItReadsAndTheRetiredCiMember() {
+  void thePinsGoToArtifactsVerbatimUnderTheFourNamesItReads() {
     UUID id = executor.start("gc", RunTrigger.MANUAL, false);
     awaitClosed(id);
 
@@ -984,10 +984,9 @@ class GcProcessTest {
     JsonNode pins = planBody.get("pins");
     assertEquals(
         "qits-ci", pins.get("deployments").get("pins").get(0).get("applicationName").asText());
-    // qits-ci is retired (qits-3382): nothing is read for it, and its member is {} — a ladder naming
-    // no daemon, which qits-artifacts reads as an answer that pins nothing. Absent, it would read as
-    // an unanswered source and refuse the plan.
-    assertEquals(JSON.createObjectNode(), pins.get("ciDaemon"));
+    // qits-ci is retired (qits-3382): nothing is read for it, and its member is gone from the body
+    // since qits-artifacts stopped requiring it (qits-3878).
+    assertFalse(pins.has("ciDaemon"), "the retired qits-ci member is not sent");
     assertEquals(0, peers.callsTo(RETIRED_CI_PIN), "the retired qits-ci is never dialled");
     // The two consumption sources, and they are the ones no deployment and no release date can
     // stand in for: what a repository's main still references, and what a launch would pull.
@@ -1004,7 +1003,7 @@ class GcProcessTest {
     assertEquals(
         "refinement", pins.get("projectLaunches").get("pins").get(1).get("launches").asText());
     assertFalse(pins.has("configuredImages"), "qits-configuration holds no image pins (qits-1176)");
-    assertEquals(5, pins.size());
+    assertEquals(4, pins.size());
     // The sweep is handed the same document, not a re-read of the peers.
     assertEquals(planBody, json(peers.bodiesFor(SWEEP).getFirst()));
   }

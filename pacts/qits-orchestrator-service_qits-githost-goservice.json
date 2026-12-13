@@ -34,7 +34,6 @@
           "content": {
             "dryRun": true,
             "pins": {
-              "ciDaemon": {},
               "dependencies": [],
               "deployments": [],
               "projectLaunches": [],

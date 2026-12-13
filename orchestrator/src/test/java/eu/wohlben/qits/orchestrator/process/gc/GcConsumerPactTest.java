@@ -90,7 +90,6 @@ class GcConsumerPactTest {
     if (!GcContract.isRecorded(row)) {
       Assumptions.abort(GcContract.pact(row.target()).needs(row.interaction()));
     }
-    GcContract.retiredCiDaemon(row).ifPresent(Assumptions::abort);
     StepResult whole = GcContract.againstRecording(row);
     assertEquals(GcContract.expected(row), whole.status(), String.valueOf(whole.error()));
     assertEquals(
@@ -212,8 +211,6 @@ class GcConsumerPactTest {
                         Assumptions.abort(
                             GcContract.pact(PeerTarget.ARTIFACTS).needs(row.interaction()));
                       }
-                      GcContract.retiredCiDaemon(GcContract.ARTIFACTS, row.interaction())
-                          .ifPresent(Assumptions::abort);
                       GcContract.pact(PeerTarget.ARTIFACTS)
                           .run(
                               row.interaction(),

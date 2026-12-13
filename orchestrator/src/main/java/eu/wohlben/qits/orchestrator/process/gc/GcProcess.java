@@ -52,8 +52,8 @@ import java.util.Optional;
  * qits-ci and that daemon, so the read failed on every run and, through the edges below, skipped
  * every deleter. What it pinned is needed by nothing now, and what is still needed was never its to
  * pin: a daemon any manifest still carries is {@code pins.dependencies}' (its {@code daemon}
- * ecosystem), and a running service's image is a deployment's. Its {@code ciDaemon} member still travels in the {@code pins} body as {@code {}},
- * because the receivers still require it ({@link GcPins#RETIRED_CI_DAEMON}). Runs recorded before
+ * ecosystem), and a running service's image is a deployment's. Its {@code ciDaemon} member travelled
+ * in the {@code pins} body as {@code {}} until the receivers stopped requiring it (qits-3878). Runs recorded before
  * the removal still carry a {@code pins.ci} row, and read back like any other.
  *
  * <p><b>They are read here because this is the one component that holds an idp client for every
@@ -678,15 +678,13 @@ public class GcProcess implements TechnicalProcess {
    * {"pins": {"deployments":      &lt;the deployments answer, verbatim&gt;,
    *           "dependencies":     &lt;the maintenance answer, verbatim&gt;,
    *           "workspaceLaunches":&lt;the workspaces answer, verbatim&gt;,
-   *           "projectLaunches":  &lt;the projects answer, verbatim&gt;,
-   *           "ciDaemon":         {}}}
+   *           "projectLaunches":  &lt;the projects answer, verbatim&gt;}}
    * </pre>
    *
    * <p><b>Verbatim means the bytes the peer sent.</b> Each member is the other service's whole
    * response document, re-embedded rather than re-shaped: the four contracts belong to
    * qits-platform-deployments, qits-platform-maintenance, qits-workspaces and qits-projects, and a
-   * projection here would be a fifth copy of them to keep in step. {@code ciDaemon} is the retired
-   * qits-ci member, always {@code {}} ({@link GcPins#RETIRED_CI_DAEMON}).
+   * projection here would be a fifth copy of them to keep in step.
    *
    * <p><b>A member this run could not read is ABSENT, not null.</b> qits-artifacts reads a missing
    * member as that pin source being unanswered, which makes the plan not executable and aborts a
@@ -792,7 +790,7 @@ public class GcProcess implements TechnicalProcess {
   /**
    * The tag-decommission request:
    *
-   * <pre>{@code {"dryRun":…, "pins": {"deployments":…, "dependencies":…, "ciDaemon":{},
+   * <pre>{@code {"dryRun":…, "pins": {"deployments":…, "dependencies":…,
    * "workspaceLaunches":…, "projectLaunches":…}}}</pre>
    *
    * <p><b>The same {@code pins} object {@link #pinsBody} sends, built by {@link #pinsObject} so the

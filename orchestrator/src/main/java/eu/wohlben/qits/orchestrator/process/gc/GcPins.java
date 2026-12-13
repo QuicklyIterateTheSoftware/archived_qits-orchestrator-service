@@ -36,13 +36,9 @@ import java.util.function.Function;
  * qits-ci was rolling out. qits-3382 retired qits-ci and its daemon, so there is no ladder left to
  * protect and no peer left to ask: the read failed with a ConnectException on every run, and
  * because every deleter depends on every pin read, every deleter but the mirror's was skipped on
- * every run from 2026-12-11 on. The read is gone; its member is not, because the two
- * receivers of this object still REQUIRE it — the githost's tag sweep answers 400 without a {@code
- * ciDaemon}, and qits-artifacts reads an absent member as an unanswered source and refuses the
- * plan. So it travels as {@link #RETIRED_CI_DAEMON}, {@code {}}: an answer naming no daemon, which
- * both read as "nothing is pinned here" (qits-artifacts: "no daemon is pinned — an answer, not an
- * absence"; the githost: an object holding no release version). It goes once both stop requiring
- * it — they ignore a member they do not know, so dropping it then is a change here alone.
+ * every run from 2026-12-11 on. The read is gone, and so is its member: it travelled as {@code
+ * "ciDaemon": {}} until both receivers stopped requiring it — the githost's tag sweep from
+ * 2026.1213.220939, qits-artifacts' plan and sweep from 2026.1213.221827 (qits-3878).
  */
 public final class GcPins {
 
@@ -53,7 +49,7 @@ public final class GcPins {
    * read from, the member it travels as in {@code {"pins": {...}}}, and the summariser of its
    * answer. Declared in the order the gc process reads them, which is the order every body lists
    * them in. qits-ci's {@code CI} source stood between {@code DEPLOYMENTS} and {@code DEPENDENCIES}
-   * until qits-3874: see {@link #RETIRED_CI_DAEMON}.
+   * until qits-3874, and its {@code ciDaemon} member travelled empty until qits-3878.
    */
   public enum Source {
     DEPLOYMENTS(
@@ -132,13 +128,6 @@ public final class GcPins {
       return member;
     }
   }
-
-  /**
-   * The member qits-ci's daemon pin travelled as, {@code ciDaemon}. qits-ci is retired (qits-3382),
-   * so nothing is read for it; it is sent as {@code {}}, a ladder naming no daemon, because both
-   * receivers of the {@code pins} object still refuse one without it (see the class comment).
-   */
-  public static final String RETIRED_CI_DAEMON = "ciDaemon";
 
   /**
    * How a pin read waits between two asks. A seam rather than a {@code Thread.sleep} inline, so a
@@ -243,20 +232,18 @@ public final class GcPins {
 
   /**
    * The four pin answers, re-embedded verbatim under the names qits-artifacts (and the githost's
-   * tag sweep) take them by, and the retired qits-ci member beside them:
+   * tag sweep) take them by:
    *
    * <pre>
    * {"deployments":      &lt;the deployments answer, verbatim&gt;,
    *  "dependencies":     &lt;the maintenance answer, verbatim&gt;,
    *  "workspaceLaunches":&lt;the workspaces answer, verbatim&gt;,
-   *  "projectLaunches":  &lt;the projects answer, verbatim&gt;,
-   *  "ciDaemon":         {}}
+   *  "projectLaunches":  &lt;the projects answer, verbatim&gt;}
    * </pre>
    *
    * <p><b>Verbatim means re-embedded rather than re-shaped</b>: the four contracts belong to
    * qits-deployments, qits-maintenance, qits-workspaces and qits-projects, and a projection here
-   * would be a fifth copy of them to keep in step. {@code ciDaemon} is {@link #RETIRED_CI_DAEMON}:
-   * always {@code {}}, whatever the reads came to, because no source stands behind it.
+   * would be a fifth copy of them to keep in step.
    *
    * <p><b>A member with no answer is ABSENT, not null.</b> qits-artifacts reads a missing member as
    * that pin source being unanswered, which makes a plan not executable and aborts a sweep — the
@@ -269,7 +256,6 @@ public final class GcPins {
     for (Source source : Source.values()) {
       answer.apply(source.stepId()).ifPresent(node -> pins.set(source.member(), node));
     }
-    pins.set(RETIRED_CI_DAEMON, JSON.createObjectNode());
     return pins;
   }
 
