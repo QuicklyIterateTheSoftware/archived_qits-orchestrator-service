@@ -122,13 +122,13 @@ public class RunHistoryIT {
         .body("kind", contains(StoryTarget.GC, "sbom-check", "scan"))
         .body(gc() + ".name", equalTo("Garbage collection"))
         .body(gc() + ".description", notNullValue())
-        .body(gc() + ".steps.size()", equalTo(22))
+        .body(gc() + ".steps.size()", equalTo(21))
         .body(gc() + ".steps.id[0]", equalTo("usage.before"))
         .body(gc() + ".steps.id", hasItem("branches.sweep"))
         .body(gc() + ".steps.target", hasItem("workspaces"));
     story
         .note(
-            "the catalogue: every process — gc's twenty-two steps, the scans' four, the SBOM"
+            "the catalogue: every process — gc's twenty-one steps, the scans' four, the SBOM"
                 + " check's one — each step naming the peer it calls: the graph the client draws"
                 + " before a run exists")
         .as("plan-served");
@@ -143,7 +143,6 @@ public class RunHistoryIT {
             step("artifacts.plan") + ".dependsOn",
             contains(
                 "pins.deployments",
-                "pins.ci",
                 "pins.dependencies",
                 "pins.workspaces",
                 "pins.projects"))
@@ -154,14 +153,13 @@ public class RunHistoryIT {
             contains(
                 "usage.before",
                 "pins.deployments",
-                "pins.ci",
                 "pins.dependencies",
                 "pins.workspaces",
                 "pins.projects"))
         .body(step("usage.after") + ".dependsOn", hasItem("artifacts.sweep"));
     story
         .note(
-            "the edges are the reading: the registry plan waits on all five pin reads, and so does"
+            "the edges are the reading: the registry plan waits on all four pin reads, and so does"
                 + " every other step that deletes — the build cache prune included — so a run with"
                 + " one pin read failed deletes nothing in any store")
         .as("edges-are-the-contract");
@@ -225,7 +223,7 @@ public class RunHistoryIT {
         .body("kind", equalTo(StoryTarget.GC))
         .body("trigger", equalTo("manual"))
         .body("finishedAt", notNullValue())
-        .body("steps.size()", equalTo(22))
+        .body("steps.size()", equalTo(21))
         .body(StoryRuns.stepPath("usage.before") + ".target", equalTo("containers"))
         .body(StoryRuns.stepPath("usage.before") + ".request.method", equalTo("GET"))
         .body(

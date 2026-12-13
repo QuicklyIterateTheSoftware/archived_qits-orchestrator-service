@@ -534,9 +534,9 @@ class RunExecutorTest {
     assertTrue(clause.startsWith(prefix), clause);
     assertEquals(body.substring(0, RunExecutor.FAILURE_BODY_CHARS) + "…", clause.substring(prefix.length()));
     assertEquals(
-        "pins.ci (containers): unreachable",
+        "pins.projects (containers): unreachable",
         RunExecutor.failure(
-            ProbeProcess.failing("pins.ci"),
+            ProbeProcess.failing("pins.projects"),
             new StepResultBuilder().failed("unreachable")));
   }
 }

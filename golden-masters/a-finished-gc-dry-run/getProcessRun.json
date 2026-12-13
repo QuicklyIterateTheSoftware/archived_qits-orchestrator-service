@@ -6,7 +6,7 @@
   "status": "SUCCEEDED",
   "startedAt": "2026-01-01T00:00:00Z",
   "finishedAt": "2026-01-01T00:00:00Z",
-  "summary": "usage.before SUCCEEDED (images 10 B (2 B reclaimable), build cache 4 B); artifacts.usage.before SUCCEEDED (store 10 B: oci 8 B, docs 1 B, sbom 1 B); pins.deployments SUCCEEDED (1 deployment pin across 1 application); pins.ci SUCCEEDED (qits-ci-daemon 1); pins.dependencies SUCCEEDED (0 manifest pins across 1 repository); pins.workspaces SUCCEEDED (0 workspace launch pins); pins.projects SUCCEEDED (0 project launch pins); pins.mirror-images SUCCEEDED (1 image pin — what qits-mirror keeps its mirrored tags by); artifacts.plan SUCCEEDED (plan executable); artifacts.sweep SKIPPED (dry run); containers.images SUCCEEDED (removed 0 images, kept 0); containers.volumes SUCCEEDED (removed 0 volumes, kept 0); containers.build-cache SUCCEEDED (reclaimed 0 B); repos.catalogue SUCCEEDED (0 repositories); branches.sweep SUCCEEDED (removed 0 of 0 branches); tags.sweep SUCCEEDED (0 tags decommissioned); claims.idp-clients SUCCEEDED (0 service-client claims); idp.service-clients SUCCEEDED (removed 0 service clients); mirror.sweep SUCCEEDED (would delete 0 cached entries); artifacts.usage.after SUCCEEDED (store 10 B: oci 8 B, docs 1 B, sbom 1 B); usage.after SUCCEEDED (images 10 B (2 B reclaimable), build cache 4 B); toggles.retirement SUCCEEDED (would file 1 removal ticket (toggles-smoke); kept 0; would drop 0; 0 toggles used by a deployed pact; 0 failed)",
+  "summary": "usage.before SUCCEEDED (images 10 B (2 B reclaimable), build cache 4 B); artifacts.usage.before SUCCEEDED (store 10 B: oci 8 B, docs 1 B, sbom 1 B); pins.deployments SUCCEEDED (1 deployment pin across 1 application); pins.dependencies SUCCEEDED (0 manifest pins across 1 repository); pins.workspaces SUCCEEDED (0 workspace launch pins); pins.projects SUCCEEDED (0 project launch pins); pins.mirror-images SUCCEEDED (1 image pin — what qits-mirror keeps its mirrored tags by); artifacts.plan SUCCEEDED (plan executable); artifacts.sweep SKIPPED (dry run); containers.images SUCCEEDED (removed 0 images, kept 0); containers.volumes SUCCEEDED (removed 0 volumes, kept 0); containers.build-cache SUCCEEDED (reclaimed 0 B); repos.catalogue SUCCEEDED (0 repositories); branches.sweep SUCCEEDED (removed 0 of 0 branches); tags.sweep SUCCEEDED (0 tags decommissioned); claims.idp-clients SUCCEEDED (0 service-client claims); idp.service-clients SUCCEEDED (removed 0 service clients); mirror.sweep SUCCEEDED (would delete 0 cached entries); artifacts.usage.after SUCCEEDED (store 10 B: oci 8 B, docs 1 B, sbom 1 B); usage.after SUCCEEDED (images 10 B (2 B reclaimable), build cache 4 B); toggles.retirement SUCCEEDED (would file 1 removal ticket (toggles-smoke); kept 0; would drop 0; 0 toggles used by a deployed pact; 0 failed)",
   "steps": [
     {
       "id": "usage.before",
@@ -64,25 +64,6 @@
       "responseBytes": 55,
       "error": null,
       "summary": "1 deployment pin across 1 application"
-    },
-    {
-      "id": "pins.ci",
-      "name": "CI daemon pin",
-      "target": "ci",
-      "dependsOn": [],
-      "status": "SUCCEEDED",
-      "startedAt": "2026-01-01T00:00:00Z",
-      "finishedAt": "2026-01-01T00:00:00Z",
-      "httpStatus": 200,
-      "request": {
-        "method": "GET",
-        "url": "http://dev-qits-ci:8080/ci/api/daemon",
-        "body": null
-      },
-      "response": null,
-      "responseBytes": 51,
-      "error": null,
-      "summary": "qits-ci-daemon 1"
     },
     {
       "id": "pins.dependencies",
@@ -166,7 +147,6 @@
       "target": "artifacts",
       "dependsOn": [
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -192,7 +172,6 @@
       "dependsOn": [
         "artifacts.plan",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -213,7 +192,6 @@
       "target": "containers",
       "dependsOn": [
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -239,7 +217,6 @@
       "dependsOn": [
         "usage.before",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -265,7 +242,6 @@
       "dependsOn": [
         "usage.before",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -310,7 +286,6 @@
       "dependsOn": [
         "repos.catalogue",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -335,7 +310,6 @@
       "target": "githost",
       "dependsOn": [
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects",
@@ -381,7 +355,6 @@
       "dependsOn": [
         "claims.idp-clients",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"

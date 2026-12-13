@@ -4,7 +4,6 @@
   "target": "artifacts",
   "dependsOn": [
     "pins.deployments",
-    "pins.ci",
     "pins.dependencies",
     "pins.workspaces",
     "pins.projects"

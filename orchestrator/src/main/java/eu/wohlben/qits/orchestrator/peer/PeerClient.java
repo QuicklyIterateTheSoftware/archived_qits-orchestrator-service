@@ -80,9 +80,6 @@ public class PeerClient {
   @ConfigProperty(name = "qits.orchestrator.targets.containers-url")
   String containersUrl;
 
-  @ConfigProperty(name = "qits.orchestrator.targets.ci-url")
-  String ciUrl;
-
   @ConfigProperty(name = "qits.orchestrator.targets.deployments-url")
   String deploymentsUrl;
 
@@ -220,7 +217,6 @@ public class PeerClient {
     return switch (target) {
       case PeerTarget.ARTIFACTS -> artifactsUrl;
       case PeerTarget.CONTAINERS -> containersUrl;
-      case PeerTarget.CI -> ciUrl;
       case PeerTarget.DEPLOYMENTS -> deploymentsUrl;
       case PeerTarget.PROJECTS -> projectsUrl;
       case PeerTarget.GITHOST -> githostUrl;

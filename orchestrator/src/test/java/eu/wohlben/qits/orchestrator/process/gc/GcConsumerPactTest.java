@@ -62,7 +62,6 @@ class GcConsumerPactTest {
           PeerTarget.CONTAINERS,
           PeerTarget.ARTIFACTS,
           PeerTarget.DEPLOYMENTS,
-          PeerTarget.CI,
           PeerTarget.MAINTENANCE,
           PeerTarget.WORKSPACES,
           PeerTarget.PROJECTS,
@@ -91,6 +90,7 @@ class GcConsumerPactTest {
     if (!GcContract.isRecorded(row)) {
       Assumptions.abort(GcContract.pact(row.target()).needs(row.interaction()));
     }
+    GcContract.retiredCiDaemon(row).ifPresent(Assumptions::abort);
     StepResult whole = GcContract.againstRecording(row);
     assertEquals(GcContract.expected(row), whole.status(), String.valueOf(whole.error()));
     assertEquals(
@@ -194,7 +194,7 @@ class GcConsumerPactTest {
 
   /**
    * The artifacts cleanup doors' calls (ticket qits-2138, {@link GcContract#CLEANUP}): each door,
-   * with the five pins answering the recorded request's members, must send qits-artifacts exactly
+   * with the four pins answering the recorded request's members, must send qits-artifacts exactly
    * the recorded request and get the recorded status back. A row whose operation the pinned golden
    * masters do not record yet is reported skipped with what it needs, the same shape as {@link
    * #everyPendingRowWaitsForItsProviderState}, and switches itself on with the pin bump.
@@ -212,6 +212,8 @@ class GcConsumerPactTest {
                         Assumptions.abort(
                             GcContract.pact(PeerTarget.ARTIFACTS).needs(row.interaction()));
                       }
+                      GcContract.retiredCiDaemon(GcContract.ARTIFACTS, row.interaction())
+                          .ifPresent(Assumptions::abort);
                       GcContract.pact(PeerTarget.ARTIFACTS)
                           .run(
                               row.interaction(),

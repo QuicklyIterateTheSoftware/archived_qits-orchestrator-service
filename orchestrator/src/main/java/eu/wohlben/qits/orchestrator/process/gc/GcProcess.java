@@ -28,24 +28,33 @@ import java.util.Optional;
  * <h2>The pins, and why they are read here</h2>
  *
  * <p>A pin is something that must survive a collection: an image sha a restart or a rollback would
- * pull ({@code pins.deployments}), the ci daemon binary a run would launch ({@code pins.ci}), a
+ * pull ({@code pins.deployments}), a
  * version a repository's main still references in a manifest ({@code pins.dependencies}) and the
  * image a launch would pull TODAY ({@code pins.workspaces}, {@code pins.projects}). They are read ONCE per run and
  * handed to every deleter, so every deleter judges against one answer taken at one moment.
  *
- * <p><b>The last three are CONSUMPTION rather than deployment</b>, which is why neither of the first
- * two could stand in for them: nothing deploys a library a pom pins, and nothing deploys the
+ * <p><b>The last three are CONSUMPTION rather than deployment</b>, which is why the first could not
+ * stand in for them: nothing deploys a library a pom pins, and nothing deploys the
  * workspace image a person's next click pulls. A release-age rule cannot see either, so before
  * these steps existed the only thing keeping them alive was how recently somebody happened to ask
  * for them.
  *
- * <p><b>Five sources, and no two of them are the same claim.</b> {@code pins.deployments} is what
- * serves right now; {@code pins.ci} is what a run launches; {@code pins.dependencies} is what source
+ * <p><b>Four sources, and no two of them are the same claim.</b> {@code pins.deployments} is what
+ * serves right now; {@code pins.dependencies} is what source
  * still references; {@code pins.workspaces} and {@code pins.projects} are what a launch pulls TODAY,
  * read by the service that would do the pulling, out of the config it is actually running with.
  * Image versions come from each service's own config, built from its pom, so each launching service
  * answers for itself. (A sixth source, {@code pins.images} from qits-configuration, was removed in
  * qits-1176: that service no longer holds image names.)
+ *
+ * <p><b>{@code pins.ci} is gone too</b> (qits-3874). It read qits-ci's daemon ladder ({@code GET
+ * /ci/api/daemon}), the {@code qits-ci-daemon} versions qits-ci was rolling out; qits-3382 retired
+ * qits-ci and that daemon, so the read failed on every run and, through the edges below, skipped
+ * every deleter. What it pinned is needed by nothing now, and what is still needed was never its to
+ * pin: a daemon any manifest still carries is {@code pins.dependencies}' (its {@code daemon}
+ * ecosystem), and a running service's image is a deployment's. Its {@code ciDaemon} member still travels in the {@code pins} body as {@code {}},
+ * because the receivers still require it ({@link GcPins#RETIRED_CI_DAEMON}). Runs recorded before
+ * the removal still carry a {@code pins.ci} row, and read back like any other.
  *
  * <p><b>They are read here because this is the one component that holds an idp client for every
  * peer.</b> qits-artifacts' own HTTP pin readers stay as its no-body fallback, and they are exactly
@@ -53,7 +62,7 @@ import java.util.Optional;
  * to the caller that can authenticate.
  *
  * <p><b>Fail-closed, and the edges are what makes it so.</b> Every step that deletes depends on all
- * FIVE pin reads ({@link #PIN_SOURCES}), so one failed pin read skips every deleter in every store —
+ * FOUR pin reads ({@link #PIN_SOURCES}), so one failed pin read skips every deleter in every store —
  * the registry, host images, volumes, build cache, branches, tags and service clients alike. The
  * one exception is {@code mirror.sweep}, whose fail-safe is qits-mirror's own (below).
  * Only the reads and the opening measurements still run. A pin read FAILS
@@ -76,7 +85,6 @@ import java.util.Optional;
  * usage.before           containers     GET  /containers/api/gc/usage
  * artifacts.usage.before artifacts      GET  /artifacts/api/store/summary
  * pins.deployments       deployments    GET  /deployments/api/pins
- * pins.ci                ci             GET  /ci/api/daemon
  * pins.dependencies      maintenance    GET  /maintenance/api/pins
  * pins.workspaces        workspaces     GET  /workspaces/api/pins
  * pins.projects          projects       GET  /projects/api/pins
@@ -96,7 +104,7 @@ import java.util.Optional;
  * usage.after            containers     GET  /containers/api/gc/usage        ← everything that frees disk
  * </pre>
  *
- * <p>{@code pins.*} in the table is the five {@link #PIN_SOURCES}; {@code pins.mirror-images} is
+ * <p>{@code pins.*} in the table is the four {@link #PIN_SOURCES}; {@code pins.mirror-images} is
  * not one of them (below).
  *
  * <p><b>{@code artifacts.sweep} is FAILED on a 200 that reports a problem</b> (ticket qits-3560):
@@ -145,7 +153,7 @@ import java.util.Optional;
  * <p><b>{@code tags.sweep} decommissions git tags, on the platform's git host and on its backup
  * twin alike.</b> The githost owns both addresses, so it is the one asked ({@code POST
  * /githost/api/gc/tags}, qits-3841); it was qits-projects' {@code POST /projects/api/gc/tags}
- * until qits-projects-goservice stopped serving that route. It carries every pin this run read — all FIVE, the
+ * until qits-projects-goservice stopped serving that route. It carries every pin this run read — all FOUR, the
  * same {@code pins} object {@link #pinsBody} sends — because a tag can be the thing any one of them
  * protects: a sha a deployment still serves, a version a dependency manifest references, or an
  * image a launch would pull. {@code repos.catalogue} is the iteration set, the same role it plays
@@ -212,7 +220,6 @@ public class GcProcess implements TechnicalProcess {
   static final String USAGE_BEFORE = "usage.before";
   static final String ARTIFACTS_USAGE_BEFORE = "artifacts.usage.before";
   static final String PINS_DEPLOYMENTS = "pins.deployments";
-  static final String PINS_CI = "pins.ci";
   static final String PINS_DEPENDENCIES = "pins.dependencies";
   static final String PINS_WORKSPACES = "pins.workspaces";
   static final String PINS_PROJECTS = "pins.projects";
@@ -238,13 +245,13 @@ public class GcProcess implements TechnicalProcess {
   static final String TOGGLES_RETIREMENT = "toggles.retirement";
 
   /**
-   * The five pin reads. Every step that deletes depends on ALL of them (ticket qits-1175): a run
+   * The four pin reads. Every step that deletes depends on ALL of them (ticket qits-1175): a run
    * with one pin source unread deletes nothing in any store, not only in the stores that source
    * protects. A pin source added here is an edge added to every deleter at once.
    */
   static final List<String> PIN_SOURCES =
       List.of(
-          PINS_DEPLOYMENTS, PINS_CI, PINS_DEPENDENCIES, PINS_WORKSPACES, PINS_PROJECTS);
+          PINS_DEPLOYMENTS, PINS_DEPENDENCIES, PINS_WORKSPACES, PINS_PROJECTS);
 
   /** A deleter's own edge first, then every pin source. */
   private static List<String> withPins(String own) {
@@ -339,7 +346,6 @@ public class GcProcess implements TechnicalProcess {
                     context.peers().get(PeerTarget.ARTIFACTS, STORE_PATH),
                     answer -> GcSummaries.storeUsage(answer.json()))),
         pinStep(GcPins.Source.DEPLOYMENTS),
-        pinStep(GcPins.Source.CI),
         pinStep(GcPins.Source.DEPENDENCIES),
         pinStep(GcPins.Source.WORKSPACES),
         pinStep(GcPins.Source.PROJECTS),
@@ -371,7 +377,7 @@ public class GcProcess implements TechnicalProcess {
             "Sweep the registry",
             PeerTarget.ARTIFACTS,
             // Every pin read as well as the plan, because this is the step that DELETES and its body
-            // is its own pinsBody rather than the plan's. The plan edge already carries all five
+            // is its own pinsBody rather than the plan's. The plan edge already carries all four
             // transitively; naming them here is the doctrine rather than the mechanism — a step that
             // deletes on the strength of a pin carries that pin's edge, so a source added to the
             // body is a source that cannot be added without this list noticing.
@@ -554,7 +560,7 @@ public class GcProcess implements TechnicalProcess {
    * StepResult#ofKeepSet} and asked again while the peer answers 503 (ticket qits-1733), up to
    * {@link GcConfig#pinsRetryAttempts()} reads {@link GcConfig#pinsRetryDelay()} apart. The read
    * itself lives in {@link GcPins} since ticket qits-2138, because the artifacts cleanup doors read
-   * the same five sources and must judge them the same way; the step, its id, its name, its peer and
+   * the same four sources and must judge them the same way; the step, its id, its name, its peer and
    * its (empty) edges stay here.
    */
   private StepDefinition pinStep(GcPins.Source source) {
@@ -670,31 +676,32 @@ public class GcProcess implements TechnicalProcess {
    *
    * <pre>
    * {"pins": {"deployments":      &lt;the deployments answer, verbatim&gt;,
-   *           "ciDaemon":         &lt;the ci answer, verbatim&gt;,
    *           "dependencies":     &lt;the maintenance answer, verbatim&gt;,
    *           "workspaceLaunches":&lt;the workspaces answer, verbatim&gt;,
-   *           "projectLaunches":  &lt;the projects answer, verbatim&gt;}}
+   *           "projectLaunches":  &lt;the projects answer, verbatim&gt;,
+   *           "ciDaemon":         {}}}
    * </pre>
    *
    * <p><b>Verbatim means the bytes the peer sent.</b> Each member is the other service's whole
-   * response document, re-embedded rather than re-shaped: the five contracts belong to
-   * qits-platform-deployments, qits-ci, qits-platform-maintenance, qits-workspaces and qits-projects,
-   * and a projection here would be a sixth copy of them to keep in step.
+   * response document, re-embedded rather than re-shaped: the four contracts belong to
+   * qits-platform-deployments, qits-platform-maintenance, qits-workspaces and qits-projects, and a
+   * projection here would be a fifth copy of them to keep in step. {@code ciDaemon} is the retired
+   * qits-ci member, always {@code {}} ({@link GcPins#RETIRED_CI_DAEMON}).
    *
    * <p><b>A member this run could not read is ABSENT, not null.</b> qits-artifacts reads a missing
    * member as that pin source being unanswered, which makes the plan not executable and aborts a
    * sweep — the fail-closed rule, unchanged. In practice the edges mean this step never runs
-   * without all five, so the absent case is the belt.
+   * without all four, so the absent case is the belt.
    */
   private static String pinsBody(RunContext context) {
     return GcPins.pinsBody(context::answer);
   }
 
   /**
-   * The five pin answers, re-embedded verbatim under the names qits-artifacts (and the githost's
+   * The four pin answers, re-embedded verbatim under the names qits-artifacts (and the githost's
    * tag sweep) take them by. Shared by every step that sends the whole pin set
    * rather than a single source of it — and, since ticket qits-2138, with the artifacts cleanup
-   * doors: the members are {@link GcPins#pinsObject}'s, so the five lines live in exactly one place.
+   * doors: the members are {@link GcPins#pinsObject}'s, so the four lines live in exactly one place.
    */
   private static ObjectNode pinsObject(RunContext context) {
     return GcPins.pinsObject(context::answer);
@@ -785,15 +792,15 @@ public class GcProcess implements TechnicalProcess {
   /**
    * The tag-decommission request:
    *
-   * <pre>{@code {"dryRun":…, "pins": {"deployments":…, "ciDaemon":…, "dependencies":…,
+   * <pre>{@code {"dryRun":…, "pins": {"deployments":…, "dependencies":…, "ciDaemon":{},
    * "workspaceLaunches":…, "projectLaunches":…}}}</pre>
    *
    * <p><b>The same {@code pins} object {@link #pinsBody} sends, built by {@link #pinsObject} so the
-   * five lines live once.</b> A git tag can be the thing any one of the five protects — a sha a
+   * four lines live once.</b> A git tag can be the thing any one of the four protects — a sha a
    * deployment still serves, a version a manifest references, an image a launch would pull — so
    * qits-projects is handed every source rather than one.
    * A member this run could not read is simply absent, the same fail-closed discipline as the
-   * artifacts plan — but this step never runs with one missing, because all five pin reads are its
+   * artifacts plan — but this step never runs with one missing, because all four pin reads are its
    * declared dependencies.
    */
   private String tagsSweepBody(RunContext context) {

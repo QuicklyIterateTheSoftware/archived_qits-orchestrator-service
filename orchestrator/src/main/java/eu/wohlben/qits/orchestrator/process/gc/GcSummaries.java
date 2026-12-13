@@ -99,20 +99,6 @@ final class GcSummaries {
     return applications + (applications == 1 ? " application pinned" : " applications pinned");
   }
 
-  /** {@code qits-ci-daemon 2026.815.120000 (previous 2026.814.101010)} — the ci pin answer. */
-  static String ciPin(JsonNode body) {
-    if (body == null) {
-      return "no daemon pin in the answer";
-    }
-    String name = text(body, "daemonName", "the ci daemon");
-    String version = text(body, "daemonVersion", "");
-    String previous = text(body, "previousDaemonVersion", "");
-    if (version.isBlank()) {
-      return name + " pins nothing";
-    }
-    return name + " " + version + (previous.isBlank() ? "" : " (previous " + previous + ")");
-  }
-
   /**
    * {@code 412 manifest pins across 47 repositories} — the maintenance dependency-pin answer: what
    * repositories' mains still reference, which no deployment and no release date can say.

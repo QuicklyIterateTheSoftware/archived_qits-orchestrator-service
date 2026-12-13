@@ -35,7 +35,6 @@ import java.util.Optional;
  * usage.before / usage.after   qits-containers               GET  /containers/api/gc/usage
  * artifacts.usage.before/after qits-artifacts                GET  /artifacts/api/store/summary
  * pins.deployments             qits-platform-deployments     GET  /deployments/api/pins
- * pins.ci                      qits-ci                       GET  /ci/api/daemon
  * pins.dependencies            qits-platform-maintenance     GET  /maintenance/api/pins
  * pins.workspaces              qits-workspaces               GET  /workspaces/api/pins
  * pins.projects                qits-projects                 GET  /projects/api/pins
@@ -131,9 +130,6 @@ public final class StoryPeers {
   /** The registry's own GC engine — plan and sweep. */
   public static final String ARTIFACTS = "qits-artifacts";
 
-  /** The daemon-binary pin. */
-  public static final String CI = "qits-ci";
-
   /** The image shas a restart or a rollback would pull. */
   public static final String DEPLOYMENTS = "qits-platform-deployments";
 
@@ -167,7 +163,7 @@ public final class StoryPeers {
   /** Every peer, for the negative claims a refusal story makes about all of them at once. */
   public static final List<String> ALL =
       List.of(
-          CONTAINERS, ARTIFACTS, CI, DEPLOYMENTS, PROJECTS, GITHOST, WORKSPACES, MAINTENANCE, IDP,
+          CONTAINERS, ARTIFACTS, DEPLOYMENTS, PROJECTS, GITHOST, WORKSPACES, MAINTENANCE, IDP,
           MIRROR, TOGGLES);
 
   // --- the paths, exactly as GcProcess spells them --------------------------------------------
@@ -181,7 +177,6 @@ public final class StoryPeers {
   public static final String VOLUMES_PATH = "/containers/api/gc/volumes";
   public static final String BUILD_CACHE_PATH = "/containers/api/gc/build-cache";
   public static final String PINS_PATH = "/deployments/api/pins";
-  public static final String DAEMON_PATH = "/ci/api/daemon";
   public static final String PLAN_PATH = "/artifacts/api/gc/plan";
   public static final String SWEEP_PATH = "/artifacts/api/gc/sweep";
   public static final String REPOSITORIES_PATH = "/githost/api/repository-records";
@@ -228,9 +223,6 @@ public final class StoryPeers {
 
   /** The local tag the image keep-set derives from the pin above — {@code qits/<app>:<sha>}. */
   public static final String PINNED_IMAGE = "qits/" + PINNED_APPLICATION + ":" + PINNED_SHA;
-
-  /** The ci daemon's pinned version, which travels verbatim into the artifacts plan request. */
-  public static final String CI_DAEMON_VERSION = "2026.815.120000";
 
   /**
    * The library version a repository's main pins in its pom — consumption rather than deployment,
@@ -399,10 +391,6 @@ public final class StoryPeers {
               + "\",\"shas\":[\""
               + PINNED_SHA
               + "\"]}]}";
-      case DAEMON_PATH ->
-          "{\"daemonName\":\"qits-ci-daemon\",\"daemonVersion\":\""
-              + CI_DAEMON_VERSION
-              + "\",\"previousDaemonVersion\":\"2026.814.101010\"}";
       case PLAN_PATH ->
           "{\"summary\":{\"identitiesCondemned\":128,\"reclaimableBytes\":19300000000,"
               + "\"executable\":true}}";
@@ -654,9 +642,6 @@ public final class StoryPeers {
     }
     if (path.startsWith("/artifacts/")) {
       return ARTIFACTS;
-    }
-    if (path.startsWith("/ci/")) {
-      return CI;
     }
     if (path.startsWith("/deployments/")) {
       return DEPLOYMENTS;

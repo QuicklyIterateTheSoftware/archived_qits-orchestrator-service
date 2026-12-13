@@ -41,7 +41,6 @@ class PeerTokensTest {
     String[] everyPeer = {
       PeerTarget.ARTIFACTS,
       PeerTarget.CONTAINERS,
-      PeerTarget.CI,
       PeerTarget.DEPLOYMENTS,
       PeerTarget.PROJECTS,
       PeerTarget.WORKSPACES,

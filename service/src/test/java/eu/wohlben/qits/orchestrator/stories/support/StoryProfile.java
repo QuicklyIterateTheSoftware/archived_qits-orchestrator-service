@@ -87,12 +87,11 @@ public class StoryProfile extends PackagedSurfaceIT.PackagedUnderTarget {
    */
   public static final String CLIENT_SECRET = "story-orchestrator-client-secret";
 
-  /** The eleven peers and the target url key each one is read from — {@code PeerTarget}'s constants. */
+  /** The ten peers and the target url key each one is read from — {@code PeerTarget}'s constants. */
   private static final Map<String, String> TARGET_URL_KEYS =
       Map.ofEntries(
           Map.entry("artifacts", "qits.orchestrator.targets.artifacts-url"),
           Map.entry("containers", "qits.orchestrator.targets.containers-url"),
-          Map.entry("ci", "qits.orchestrator.targets.ci-url"),
           Map.entry("deployments", "qits.orchestrator.targets.deployments-url"),
           Map.entry("projects", "qits.orchestrator.targets.projects-url"),
           Map.entry("githost", "qits.orchestrator.targets.githost-url"),
@@ -128,7 +127,7 @@ public class StoryProfile extends PackagedSurfaceIT.PackagedUnderTarget {
     overrides.put("quarkus.oidc-client.qits.grant-options.client.audience", "qits-platform");
 
     // A pin read that answers 503 is asked again, the shipped six times thirty seconds apart
-    // (qits-1733). PeerFailureIT's broken qits-ci answers 503 on every ask, so the shipped delay
+    // (qits-1733). PeerFailureIT's broken qits-projects answers 503 on every ask, so the shipped delay
     // would hold that story for two and a half minutes; the asks still happen, only without the wait.
     // The edge count is unchanged: six identical GETs are one arrow on the diagram.
     overrides.put("qits.orchestrator.gc.pins.retry.delay", "PT0S");

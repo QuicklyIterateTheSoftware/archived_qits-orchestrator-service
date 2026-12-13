@@ -29,19 +29,18 @@ so what comes after it still runs.
 | `usage.before` | containers | `GET /containers/api/gc/usage` | — |
 | `artifacts.usage.before` | artifacts | `GET /artifacts/api/store/summary` | — |
 | `pins.deployments` | deployments | `GET /deployments/api/pins` | — |
-| `pins.ci` | ci | `GET /ci/api/daemon` | — |
 | `pins.dependencies` | maintenance | `GET /maintenance/api/pins` | — |
 | `pins.workspaces` | workspaces | `GET /workspaces/api/pins` | — |
 | `pins.projects` | projects | `GET /projects/api/pins` | — |
 | `pins.mirror-images` | maintenance | `GET /maintenance/api/pins/images` — FAILED when the answer is not a non-empty array | — (and nothing depends on it) |
-| `artifacts.plan` | artifacts | `POST /artifacts/api/gc/plan {pins}` | pins.deployments, pins.ci, pins.dependencies, pins.workspaces, pins.projects |
-| `artifacts.sweep` | artifacts | `POST /artifacts/api/gc/sweep {pins}` — SKIPPED `dry run` on a dry run | artifacts.plan, pins.deployments, pins.ci, pins.dependencies, pins.workspaces, pins.projects |
+| `artifacts.plan` | artifacts | `POST /artifacts/api/gc/plan {pins}` | pins.deployments, pins.dependencies, pins.workspaces, pins.projects |
+| `artifacts.sweep` | artifacts | `POST /artifacts/api/gc/sweep {pins}` — SKIPPED `dry run` on a dry run | artifacts.plan, pins.deployments, pins.dependencies, pins.workspaces, pins.projects |
 | `containers.images` | containers | `POST /containers/api/gc/images` | pins.deployments |
 | `containers.volumes` | containers | `POST /containers/api/gc/volumes` | usage.before |
 | `containers.build-cache` | containers | `POST /containers/api/gc/build-cache` | usage.before |
 | `repos.catalogue` | githost | `GET /githost/api/repository-records` (the githost owns the repository rows, qits-3387) | — |
 | `branches.sweep` | workspaces | `POST /workspaces/api/gc/branches {dryRun, repositories, keepPrefixes}` | repos.catalogue |
-| `tags.sweep` | githost | `POST /githost/api/gc/tags {dryRun, pins}` | pins.deployments, pins.ci, pins.dependencies, pins.workspaces, pins.projects, repos.catalogue |
+| `tags.sweep` | githost | `POST /githost/api/gc/tags {dryRun, pins}` | pins.deployments, pins.dependencies, pins.workspaces, pins.projects, repos.catalogue |
 | `claims.idp-clients` | deployments | `GET /deployments/api/claims/idp-clients` | — |
 | `idp.service-clients` | idp | `POST /idp/api/gc/service-clients {dryRun, claims}` — FAILED, no request, when the read answered no claims | claims.idp-clients |
 | `mirror.sweep` | mirror | `POST /mirror/api/gc/sweep {pins: {images}, dryRun}` — `{dryRun}` alone when `pins.mirror-images` failed | — |
@@ -53,10 +52,10 @@ so what comes after it still runs.
 
 ```json
 {"pins": {"deployments":       <the deployments answer, verbatim>,
-          "ciDaemon":          <the ci answer, verbatim>,
           "dependencies":      <the maintenance answer, verbatim>,
           "workspaceLaunches": <the workspaces answer, verbatim>,
-          "projectLaunches":   <the projects answer, verbatim>}}
+          "projectLaunches":   <the projects answer, verbatim>,
+          "ciDaemon":          {}}}
 ```
 
 qits-artifacts uses these instead of its own HTTP readers; a missing member means that source is
@@ -64,14 +63,29 @@ unanswered, which makes the plan not executable and aborts a sweep. The readers 
 this is the one component holding an idp client for every peer — theirs had no credential and were
 401-ing.
 
-**Three of the five sources are CONSUMPTION rather than deployment**, and that is why the first two
+**`ciDaemon` is always `{}`: qits-ci is retired, and `pins.ci` went with it** (qits-3874). The step
+read qits-ci's daemon ladder (`GET /ci/api/daemon`), the `qits-ci-daemon` versions qits-ci was
+rolling out. qits-3382 retired qits-ci and that daemon, so from 2026-12-11 the read failed with a
+ConnectException on every run — and since every deleter depends on every pin read, every deleter
+but the mirror's (which has its own pins) was skipped on every run. The read is gone because what it pinned is needed by nothing: it kept only
+qits-ci's own daemon versions, and a daemon any manifest still carries is kept by `pins.dependencies`
+(its `daemon` ecosystem). The member is not gone, because both receivers of the `pins` object still
+require it: the githost's tag sweep answers 400 to a body without `ciDaemon`, and qits-artifacts reads
+an absent member as an unanswered source and refuses. `{}` is a ladder naming no daemon, which both
+read as "nothing is pinned here". It goes, here alone, once both stop requiring it — each ignores a
+member it does not know. Until qits-artifacts-goservice re-records its supplied-pins states with `{}`
+there, the consumer pact rows for `planGcWithSuppliedPins`, `sweepGc` and
+`planGcRepositoriesWithSuppliedPins` stay out of the qits-artifacts pact and report what they need
+(`GcContract.retiredCiDaemon`). Runs recorded before the removal still carry a `pins.ci` row.
+
+**Three of the four sources are CONSUMPTION rather than deployment**, and that is why the first
 could not stand in for them: nothing deploys the library a pom pins, and nothing deploys the
 workspace image a person's next click pulls. `pins.dependencies` is what every repository's main
 still references in its manifests (qits-platform-maintenance). Before it was read, all that kept
 such a version alive was how recently somebody happened to ask for it.
 
-**Five sources, and no two are the same claim.** `pins.deployments` is what serves right now,
-`pins.ci` what a run launches, `pins.dependencies` what source still references, and
+**Four sources, and no two are the same claim.** `pins.deployments` is what serves right now,
+`pins.dependencies` what source still references, and
 `pins.workspaces` / `pins.projects` what a launch pulls TODAY, answered by the service that would do
 the pulling out of the config it is actually running with. Image versions come from each service's
 own config, built from its pom, so each launching service answers for itself. (`pins.images`, the
@@ -105,7 +119,7 @@ reached with the same `qits` bearer as every other peer.
 
 **`tags.sweep` decommissions git tags, on the platform's git host and its backup twin alike.**
 The githost owns both addresses, so it is the one asked (qits-3841; it was qits-projects'
-`POST /projects/api/gc/tags` until that route was removed), carrying the same `{"pins": {...}}` object `artifacts.plan` sends — every one of the five sources, because a tag
+`POST /projects/api/gc/tags` until that route was removed), carrying the same `{"pins": {...}}` object `artifacts.plan` sends — every one of the four sources, because a tag
 can be the thing any of them protects: a sha a deployment still serves, a version a manifest
 references, or an image a launch would pull. `repos.catalogue` is its iteration set, the same role
 it plays for `branches.sweep`. All six are fail-closed edges: an unread pin or an unread catalogue
@@ -122,7 +136,7 @@ every repository's manifests still name, which qits-maintenance answers at `GET
 /maintenance/api/pins/images` and `pins.mirror-images` reads with the same 503 retry as every pin
 read. The sweep sends that answer verbatim, `{"pins": {"images": <answer>}, "dryRun": …}`, and
 qits-mirror judges the tags; everything else it caches is its own rules'. The read is deliberately
-**not** one of the five pin sources: it guards the mirror alone, so it gates no other deleter, it is
+**not** one of the four pin sources: it guards the mirror alone, so it gates no other deleter, it is
 in no `pins` object qits-artifacts or qits-projects receives, and its failure halts nothing. Nor
 does `mirror.sweep` wait on it — when the read fails (a 503 after every retry, any other status, an
 unreadable or empty answer) the sweep still runs, sending `{"dryRun": …}` with no `pins`, which
@@ -313,7 +327,7 @@ generated client names its methods by and what the golden masters record under.
 ### The artifacts cleanup listing (qits-2138)
 
 qits-artifacts-frontend's repository listing judges every repository against the platform's pin
-set, and the five services that answer it are private while qits-artifacts is public, so it cannot
+set, and the four services that answer it are private while qits-artifacts is public, so it cannot
 read them. This door reads the pins exactly as a gc run's `pins.*` steps do (`process/gc/GcPins`,
 one copy for both: same peers, same keep-set judgement, same 503 retry, an unreadable source ABSENT
 from the body) and hands them to qits-artifacts' supplied-pins listing. The answer is
@@ -340,7 +354,6 @@ and overridable by environment without a rebuild.
 |---|---|---|
 | `qits.orchestrator.targets.artifacts-url` | `https://registry.qits.${QITS_DOMAIN}` | where qits-artifacts is |
 | `qits.orchestrator.targets.containers-url` | `https://containers.qits.${QITS_DOMAIN}` | where qits-containers is |
-| `qits.orchestrator.targets.ci-url` | `https://ci.qits.${QITS_DOMAIN}` | where qits-ci is |
 | `qits.orchestrator.targets.deployments-url` | `https://deployments.qits.${QITS_DOMAIN}` | where the deployer is |
 | `qits.orchestrator.targets.projects-url` | `https://projects.qits.${QITS_DOMAIN}` | where the project launch pins are |
 | `qits.orchestrator.targets.githost-url` | `https://githost.qits.${QITS_DOMAIN}` | where the repository catalogue (qits-3387) and the tag sweep (qits-3841) are |
@@ -398,7 +411,7 @@ this application's own qits-idp service client and injects `QITS_RESOURCE_IDP_UR
 qits-idp's host `https://idp.qits.<domain>/idp` and `dev-qits-orchestrator`). No configuration entry names any of
 the three, and the old `QUARKUS_OIDC_CLIENT_ARTIFACTS_*` fallback is gone. A token is cut for the
 PLATFORM rather than for one receiver — qits-idp puts `qits-platform` on every token it mints and
-every peer accepts it — so one client and one audience serve all eleven peers, and what this service
+every peer accepts it — so one client and one audience serve all ten peers, and what this service
 may do at a peer is decided by its roles.
 
 One switch, `quarkus.oidc-client.qits.client-enabled`: shipped **true**, because every deployment
@@ -473,7 +486,7 @@ Maven artifact (zonky) and the peers are faked. It needs no node and no submodul
 
 Integration tests are skipped by default. `-DskipITs=false` runs them against the fast-jar —
 `PackagedSurfaceIT`, and the five **user-story** classes that drive a whole gc run against an in-JVM
-stand-in for all eleven peers and emit `service/target/userstories/` (see `AGENTS.md`); `-Dnative`
+stand-in for all ten peers and emit `service/target/userstories/` (see `AGENTS.md`); `-Dnative`
 builds the GraalVM binary (`.sdkmanrc` names `25.0.2-graalce`) and runs it against that.
 
 The stories reach nothing outside the JVM they run in, so they need no docker and no credentials

@@ -117,7 +117,6 @@
         <qits.containers-golden-masters.version>2026.1210.152914</qits.containers-golden-masters.version>
         <qits.artifacts-goservice-golden-masters.version>2026.1211.110532</qits.artifacts-goservice-golden-masters.version>
         <qits.deployments-golden-masters.version>2026.1211.125436</qits.deployments-golden-masters.version>
-        <qits.ci-golden-masters.version>2026.1210.142431</qits.ci-golden-masters.version>
         <qits.maintenance-golden-masters.version>2026.1212.92420</qits.maintenance-golden-masters.version>
         <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
         <qits.projects-golden-masters.version>2026.1209.200940</qits.projects-golden-masters.version>
@@ -332,11 +331,6 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>qits-deployments-golden-masters</artifactId>
                 <version>${qits.deployments-golden-masters.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>${project.groupId}</groupId>
-                <artifactId>qits-ci-golden-masters</artifactId>
-                <version>${qits.ci-golden-masters.version}</version>
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>

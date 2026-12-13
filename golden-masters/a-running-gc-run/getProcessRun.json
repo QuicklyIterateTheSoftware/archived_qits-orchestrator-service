@@ -66,27 +66,12 @@
       "summary": "1 deployment pin across 1 application"
     },
     {
-      "id": "pins.ci",
-      "name": "CI daemon pin",
-      "target": "ci",
-      "dependsOn": [],
-      "status": "RUNNING",
-      "startedAt": "2026-01-01T00:00:00Z",
-      "finishedAt": null,
-      "httpStatus": null,
-      "request": null,
-      "response": null,
-      "responseBytes": null,
-      "error": null,
-      "summary": null
-    },
-    {
       "id": "pins.dependencies",
       "name": "Dependency pins",
       "target": "maintenance",
       "dependsOn": [],
-      "status": "PENDING",
-      "startedAt": null,
+      "status": "RUNNING",
+      "startedAt": "2026-01-01T00:00:00Z",
       "finishedAt": null,
       "httpStatus": null,
       "request": null,
@@ -146,7 +131,6 @@
       "target": "artifacts",
       "dependsOn": [
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -168,7 +152,6 @@
       "dependsOn": [
         "artifacts.plan",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -189,7 +172,6 @@
       "target": "containers",
       "dependsOn": [
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -211,7 +193,6 @@
       "dependsOn": [
         "usage.before",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -233,7 +214,6 @@
       "dependsOn": [
         "usage.before",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -270,7 +250,6 @@
       "dependsOn": [
         "repos.catalogue",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"
@@ -291,7 +270,6 @@
       "target": "githost",
       "dependsOn": [
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects",
@@ -329,7 +307,6 @@
       "dependsOn": [
         "claims.idp-clients",
         "pins.deployments",
-        "pins.ci",
         "pins.dependencies",
         "pins.workspaces",
         "pins.projects"

@@ -103,7 +103,7 @@ close, and no second run of that kind would ever be allowed again.
 ## Fail-closed is an edge, not an `if`
 
 Nothing deletes against a keep-set it could not read, and the mechanism is the dependency, not a
-check inside a step. `artifacts.plan` and `artifacts.sweep` depend on all five pin reads and
+check inside a step. `artifacts.plan` and `artifacts.sweep` depend on all four pin reads and
 `containers.images` on the deployment one, so a failed pin read skips what it protects before a body
 runs. `GcProcess.imagesBody` would build
 an empty `keep` from an unreadable pin answer — and never gets the chance to. Keep both: the edge is
@@ -133,10 +133,10 @@ process whose steps had to catch would put half its outcomes on a path nobody re
 that matters belongs to the call: an anonymous call to a guarded peer comes back 401 and the step
 records the url and the status, which is more useful than a mint failure one layer earlier.
 
-**One named client, `qits`, for all eleven peers** (epic qits-540 dossier, 'Plan (as of
+**One named client, `qits`, for all ten peers** (epic qits-540 dossier, 'Plan (as of
 2026-09-13)', C4). A token is cut for the PLATFORM and not for one receiver: qits-idp puts
 `qits-platform` on every token it mints and every peer accepts it, so one client and one audience
-serve all eleven peers and the roles decide what this service may do at each. Its id, secret and idp
+serve all ten peers and the roles decide what this service may do at each. Its id, secret and idp
 address come from the deployer's `idp:client` resource alone (`QITS_RESOURCE_IDP_*`), defaulting to
 `https://idp.qits.<domain>/idp` / `dev-qits-orchestrator`; no configuration entry names any of the three, and the old
 `QUARKUS_OIDC_CLIENT_ARTIFACTS_*` fallback is gone. The client is turned on wherever the deployer
@@ -396,7 +396,7 @@ peers plus the idp token endpoint, told apart by **path prefix**, recording `MET
 `target/story-peers/access.log`, which the framework drains as a source. A process that only sends
 requests leaves its evidence nowhere else. Answers are a pure function of the request, with **one
 exception**: `refuse(prefix)` is a file the fault story writes and clears in a `finally`, because a
-gc run's ten paths are fixed by `GcProcess.steps()` and "qits-ci is down tonight" cannot be spelled
+gc run's ten paths are fixed by `GcProcess.steps()` and "qits-projects is down tonight" cannot be spelled
 as a url a story addresses. A file rather than a static field because the stub is started by the test
 profile, which a launched-artifact run instantiates in a different classloader from the story's.
 

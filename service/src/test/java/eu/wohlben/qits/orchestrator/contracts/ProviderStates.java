@@ -435,9 +435,6 @@ public class ProviderStates {
             "{\"pins\":[{\"image\":\"qits/project-agent\",\"version\":\"0\","
                 + "\"launches\":\"agent\"}]}"));
     peers.answer(
-        "/ci/api/daemon",
-        FakePeers.Scripted.ok("{\"daemonName\":\"qits-ci-daemon\",\"daemonVersion\":\"1\"}"));
-    peers.answer(
         "/artifacts/api/gc/plan", FakePeers.Scripted.ok("{\"summary\":{\"executable\":true}}"));
     peers.answer(
         "/artifacts/api/gc/sweep", FakePeers.Scripted.ok("{\"sweep\":{\"blobsUnlinked\":0}}"));
@@ -498,7 +495,7 @@ public class ProviderStates {
   }
 
   /**
-   * The artifacts cleanup listing's state (ticket qits-2138): no gc run RUNNING, the five pin sources
+   * The artifacts cleanup listing's state (ticket qits-2138): no gc run RUNNING, the four pin sources
    * answering, and qits-artifacts' supplied-pins listing answering — so {@code GET
    * /artifacts/repositories} answers 200 with qits-artifacts' text. Its param is the {@code
    * repository} the listing names (the plan and the sweep are gone, qits-2477).
@@ -520,16 +517,13 @@ public class ProviderStates {
     return params(Map.of("repository", CLEANUP_REPOSITORY));
   }
 
-  /** No gc run active, and the five pin sources answering as the cleanup reads them. */
+  /** No gc run active, and the four pin sources answering as the cleanup reads them. */
   private void answerCleanupPins() {
     awaitNoActiveRun();
     peers.reset();
     peers.answer(
         "/deployments/api/pins",
         FakePeers.Scripted.ok("{\"pins\":[{\"applicationName\":\"qits-ci\",\"shas\":[\"abc\"]}]}"));
-    peers.answer(
-        "/ci/api/daemon",
-        FakePeers.Scripted.ok("{\"daemonName\":\"qits-ci-daemon\",\"daemonVersion\":\"1\"}"));
     peers.answer(
         "/maintenance/api/pins",
         FakePeers.Scripted.ok("{\"repositories\":[{\"name\":\"qits-ci-service\"}],\"pins\":[]}"));
@@ -749,13 +743,6 @@ public class ProviderStates {
             "/deployments/api/pins",
             "{\"pins\":[{\"applicationName\":\"qits-ci\",\"shas\":[\"abc\"]}]}",
             "1 deployment pin across 1 application"));
-    steps.put(
-        "pins.ci",
-        new SeededStep(
-            "GET",
-            "/ci/api/daemon",
-            "{\"daemonName\":\"qits-ci-daemon\",\"daemonVersion\":\"1\"}",
-            "qits-ci-daemon 1"));
     steps.put(
         "pins.dependencies",
         new SeededStep(

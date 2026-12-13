@@ -52,7 +52,6 @@ class PeerClientTest {
     String base = "http://127.0.0.1:" + server.getAddress().getPort();
     client.artifactsUrl = base;
     client.containersUrl = base;
-    client.ciUrl = base;
     client.deploymentsUrl = base;
     client.callTimeout = Duration.ofSeconds(10);
     client.clients = QitsHttpClients.of(OpenTelemetry.noop(), null);
@@ -131,7 +130,7 @@ class PeerClientTest {
     // produce a replacement character rather than a clean end.
     responseBody = "\"" + "é".repeat(PeerClient.RESPONSE_LIMIT_BYTES) + "\"";
 
-    PeerExchange exchange = client.get(PeerTarget.CI, "/ci/api/daemon");
+    PeerExchange exchange = client.get(PeerTarget.DEPLOYMENTS, "/deployments/api/pins");
 
     String stored = exchange.answer().body();
     assertTrue(stored.contains("truncated by qits-platform-orchestrator"), "no marker in the body");
@@ -164,7 +163,7 @@ class PeerClientTest {
     responseBody = body.toString();
     assertTrue(responseBody.length() > PeerClient.RESPONSE_LIMIT_BYTES, "the fixture must pass 1 MiB");
 
-    PeerAnswer answer = client.get(PeerTarget.CI, "/ci/api/daemon").answer();
+    PeerAnswer answer = client.get(PeerTarget.DEPLOYMENTS, "/deployments/api/pins").answer();
 
     assertFalse(answer.truncated());
     assertNotNull(answer.json());
@@ -180,7 +179,7 @@ class PeerClientTest {
     client.parseLimitBytes = 1024;
     responseBody = "{\"pins\":[\"" + "x".repeat(4096) + "\"]}";
 
-    PeerAnswer answer = client.get(PeerTarget.CI, "/ci/api/daemon").answer();
+    PeerAnswer answer = client.get(PeerTarget.DEPLOYMENTS, "/deployments/api/pins").answer();
 
     assertEquals(200, answer.httpStatus());
     assertTrue(answer.truncated(), "an answer past the parse limit must say so");
@@ -192,9 +191,9 @@ class PeerClientTest {
   void anUnreachablePeerIsAnAnswerWithASentenceRatherThanAnException() {
     // A port nothing listens on: the server above is still up, so this is a refused connection
     // rather than a hang.
-    client.ciUrl = "http://127.0.0.1:" + freePort();
+    client.deploymentsUrl = "http://127.0.0.1:" + freePort();
 
-    PeerAnswer answer = client.get(PeerTarget.CI, "/ci/api/daemon").answer();
+    PeerAnswer answer = client.get(PeerTarget.DEPLOYMENTS, "/deployments/api/pins").answer();
 
     assertNull(answer.httpStatus());
     assertNotNull(answer.error());

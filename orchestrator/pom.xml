@@ -80,9 +80,9 @@
         </dependency>
         <dependency>
             <!-- ObjectMapper without a REST layer. A peer's answer is read as a TREE and never bound
-                 to a record: the shapes belong to qits-artifacts, qits-containers, qits-ci and
-                 qits-platform-deployments, and binding them here would be a second copy of four
-                 other repositories' contracts to keep in step. -->
+                 to a record: the shapes belong to qits-artifacts, qits-containers and
+                 qits-platform-deployments (and the other peers), and binding them here would be a
+                 second copy of other repositories' contracts to keep in step. -->
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-jackson</artifactId>
         </dependency>
@@ -128,11 +128,6 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>qits-deployments-golden-masters</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>qits-ci-golden-masters</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

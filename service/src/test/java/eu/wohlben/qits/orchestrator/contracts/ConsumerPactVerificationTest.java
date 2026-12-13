@@ -67,12 +67,20 @@ class ConsumerPactVerificationTest {
     System.setProperty("pact_do_not_track", "true");
   }
 
-  /** A pinned pact interaction this provider cannot honour, and why: the consumer must fix it. */
-  record KnownWrong(String consumer, String version, String description, String reason) {
+  /**
+   * A pinned pact interaction this provider cannot honour, and why: the consumer must fix it. {@code
+   * state} narrows it to the interaction under that provider state; {@code null} names the
+   * description under every state.
+   */
+  record KnownWrong(
+      String consumer, String version, String description, String state, String reason) {
 
     boolean names(Pact pact, Interaction interaction) {
       return consumer.equals(pact.getConsumer().getName())
           && description.equals(interaction.getDescription())
+          && (state == null
+              || interaction.getProviderStates().stream()
+                  .anyMatch(given -> state.equals(given.getName())))
           && String.valueOf(pact.getSource()).contains("/" + version + "/");
     }
   }
@@ -88,6 +96,13 @@ class ConsumerPactVerificationTest {
    * was generated from). The listing is every registered process, and since ticket qits-2490 that
    * is gc, scan and sbom-check; the landing part of qits-2490 regenerates the pact from the new
    * golden masters.
+   *
+   * <p>qits-landing-app 2026.1127.94826 pins a gc run's {@code getProcessRun} under {@code a finished
+   * gc dry run} and {@code a running gc run} with every deleter's {@code dependsOn} at exactly SIX
+   * edges — its own edge and the five pin reads, the length of the recording it was generated from.
+   * qits-ci is retired and {@code pins.ci} went with it (qits-3874), so a deleter now carries five
+   * edges and the run 21 steps; the landing app re-records from the golden masters this commit
+   * rewrites, and its pin bump verifies both rows for real.
    */
   static final List<KnownWrong> KNOWN_WRONG =
       List.of(
@@ -95,8 +110,23 @@ class ConsumerPactVerificationTest {
               "qits-landing-app",
               "2026.1123.90130",
               "show-orchestrator-process: listProcesses",
+              null,
               "the row pins the process listing to one entry; the orchestrator lists gc, scan and"
-                  + " sbom-check since qits-2490, whose landing part re-records it"));
+                  + " sbom-check since qits-2490, whose landing part re-records it"),
+          new KnownWrong(
+              "qits-landing-app",
+              "2026.1127.94826",
+              "show-orchestrator-process: getProcessRun",
+              "a finished gc dry run",
+              "the row pins every deleter's dependsOn to six edges; pins.ci is gone since qits-3874"
+                  + " (qits-ci retired), so they carry five, and the landing app re-records it"),
+          new KnownWrong(
+              "qits-landing-app",
+              "2026.1127.94826",
+              "show-orchestrator-process: getProcessRun",
+              "a running gc run",
+              "the row pins every deleter's dependsOn to six edges; pins.ci is gone since qits-3874"
+                  + " (qits-ci retired), so they carry five, and the landing app re-records it"));
 
   @Inject ProviderStates states;
 

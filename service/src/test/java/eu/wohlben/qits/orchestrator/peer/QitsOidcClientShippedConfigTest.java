@@ -71,7 +71,9 @@ class QitsOidcClientShippedConfigTest {
     // hazard is back.
     String[] neutralised = {
       PeerTarget.ARTIFACTS,
-      PeerTarget.CI,
+      // qits-ci's block: the peer is retired (qits-3874), but its neutralising lines stay while a
+      // QUARKUS_OIDC_CLIENT_CI_* variable may still reach the container.
+      "ci",
       PeerTarget.CONTAINERS,
       PeerTarget.DEPLOYMENTS,
       PeerTarget.PROJECTS,

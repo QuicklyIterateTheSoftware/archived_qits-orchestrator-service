@@ -10,7 +10,7 @@ import jakarta.inject.Inject;
  * <b>qits-artifacts' cleanup listing, with the pins read here</b> (ticket qits-2138).
  *
  * <p>qits-artifacts-frontend lists its repositories with what a collection would reclaim, judged
- * against the platform's pin set. The five sources a gc run reads are private and qits-artifacts is
+ * against the platform's pin set. The four sources a gc run reads are private and qits-artifacts is
  * public, so it cannot read them; this service can. So the listing asks here, this service reads
  * the pins exactly as a gc run does ({@link GcPins}) and hands them to qits-artifacts'
  * supplied-pins listing as {@code {"pins": {...}}}. The same rule as the rest of this service:

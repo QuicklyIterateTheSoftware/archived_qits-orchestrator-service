@@ -15,13 +15,13 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * <b>The five pin reads, and the {@code pins} object they make</b> — one copy, read by two callers
+ * <b>The four pin reads, and the {@code pins} object they make</b> — one copy, read by two callers
  * (ticket qits-2138).
  *
- * <p>{@link GcProcess} reads them as its five {@code pins.*} steps. The artifacts cleanup listing
+ * <p>{@link GcProcess} reads them as its four {@code pins.*} steps. The artifacts cleanup listing
  * ({@code ArtifactsCleanup}) reads them on every request, because qits-artifacts-frontend's
- * repository listing can no longer read them itself: the five sources are private, qits-artifacts is not,
- * and this service is the one that holds a credential for all five and sits where they resolve.
+ * repository listing can no longer read them itself: the four sources are private, qits-artifacts is not,
+ * and this service is the one that holds a credential for all four and sits where they resolve.
  * Two readers of one keep-set must judge it identically, so what a source is — its peer, its path,
  * the name qits-artifacts takes it by, how its answer is judged and when it is asked again — lives
  * here and nowhere else. A source added to {@link Source} is a source both callers read.
@@ -30,6 +30,19 @@ import java.util.function.Function;
  * written, and {@link #pinsObject} takes the answers from wherever its caller keeps them — the run's
  * {@code RunContext} for a gc run, a {@link Reading} for a door. The step framework, its edges and
  * its call recording stay {@link GcProcess}'s own.
+ *
+ * <p><b>There were five, and one is retired rather than unread</b> (qits-3874). qits-ci
+ * answered {@code GET /ci/api/daemon}, the CI daemon ladder — the {@code qits-ci-daemon} versions
+ * qits-ci was rolling out. qits-3382 retired qits-ci and its daemon, so there is no ladder left to
+ * protect and no peer left to ask: the read failed with a ConnectException on every run, and
+ * because every deleter depends on every pin read, every deleter but the mirror's was skipped on
+ * every run from 2026-12-11 on. The read is gone; its member is not, because the two
+ * receivers of this object still REQUIRE it — the githost's tag sweep answers 400 without a {@code
+ * ciDaemon}, and qits-artifacts reads an absent member as an unanswered source and refuses the
+ * plan. So it travels as {@link #RETIRED_CI_DAEMON}, {@code {}}: an answer naming no daemon, which
+ * both read as "nothing is pinned here" (qits-artifacts: "no daemon is pinned — an answer, not an
+ * absence"; the githost: an object holding no release version). It goes once both stop requiring
+ * it — they ignore a member they do not know, so dropping it then is a change here alone.
  */
 public final class GcPins {
 
@@ -39,7 +52,8 @@ public final class GcPins {
    * One pin source: the step id a gc run records it under, the step's name, the peer and path it is
    * read from, the member it travels as in {@code {"pins": {...}}}, and the summariser of its
    * answer. Declared in the order the gc process reads them, which is the order every body lists
-   * them in.
+   * them in. qits-ci's {@code CI} source stood between {@code DEPLOYMENTS} and {@code DEPENDENCIES}
+   * until qits-3874: see {@link #RETIRED_CI_DAEMON}.
    */
   public enum Source {
     DEPLOYMENTS(
@@ -49,13 +63,6 @@ public final class GcPins {
         "/deployments/api/pins",
         "deployments",
         answer -> GcSummaries.deploymentPins(answer.json())),
-    CI(
-        GcProcess.PINS_CI,
-        "CI daemon pin",
-        PeerTarget.CI,
-        "/ci/api/daemon",
-        "ciDaemon",
-        answer -> GcSummaries.ciPin(answer.json())),
     DEPENDENCIES(
         GcProcess.PINS_DEPENDENCIES,
         "Dependency pins",
@@ -127,6 +134,13 @@ public final class GcPins {
   }
 
   /**
+   * The member qits-ci's daemon pin travelled as, {@code ciDaemon}. qits-ci is retired (qits-3382),
+   * so nothing is read for it; it is sent as {@code {}}, a ladder naming no daemon, because both
+   * receivers of the {@code pins} object still refuse one without it (see the class comment).
+   */
+  public static final String RETIRED_CI_DAEMON = "ciDaemon";
+
+  /**
    * How a pin read waits between two asks. A seam rather than a {@code Thread.sleep} inline, so a
    * suite that drives the shipped thirty-second delay never actually waits it out.
    */
@@ -161,7 +175,7 @@ public final class GcPins {
   }
 
   /**
-   * The same read for a keep-set that is NOT one of the five {@link Source}s — today {@code
+   * The same read for a keep-set that is NOT one of the four {@link Source}s — today {@code
    * pins.mirror-images} (ticket qits-2253), which guards qits-mirror's tags alone and so must
    * neither gate the other deleters nor travel in {@link #pinsObject}. Same judgement, same 503
    * retry: one rule for "may this read be asked again", whoever asks.
@@ -228,20 +242,21 @@ public final class GcPins {
   }
 
   /**
-   * The five pin answers, re-embedded verbatim under the names qits-artifacts (and the githost's
-   * tag sweep) take them by:
+   * The four pin answers, re-embedded verbatim under the names qits-artifacts (and the githost's
+   * tag sweep) take them by, and the retired qits-ci member beside them:
    *
    * <pre>
    * {"deployments":      &lt;the deployments answer, verbatim&gt;,
-   *  "ciDaemon":         &lt;the ci answer, verbatim&gt;,
    *  "dependencies":     &lt;the maintenance answer, verbatim&gt;,
    *  "workspaceLaunches":&lt;the workspaces answer, verbatim&gt;,
-   *  "projectLaunches":  &lt;the projects answer, verbatim&gt;}
+   *  "projectLaunches":  &lt;the projects answer, verbatim&gt;,
+   *  "ciDaemon":         {}}
    * </pre>
    *
-   * <p><b>Verbatim means re-embedded rather than re-shaped</b>: the five contracts belong to
-   * qits-deployments, qits-ci, qits-maintenance, qits-workspaces and qits-projects, and a projection
-   * here would be a sixth copy of them to keep in step.
+   * <p><b>Verbatim means re-embedded rather than re-shaped</b>: the four contracts belong to
+   * qits-deployments, qits-maintenance, qits-workspaces and qits-projects, and a projection here
+   * would be a fifth copy of them to keep in step. {@code ciDaemon} is {@link #RETIRED_CI_DAEMON}:
+   * always {@code {}}, whatever the reads came to, because no source stands behind it.
    *
    * <p><b>A member with no answer is ABSENT, not null.</b> qits-artifacts reads a missing member as
    * that pin source being unanswered, which makes a plan not executable and aborts a sweep — the
@@ -254,6 +269,7 @@ public final class GcPins {
     for (Source source : Source.values()) {
       answer.apply(source.stepId()).ifPresent(node -> pins.set(source.member(), node));
     }
+    pins.set(RETIRED_CI_DAEMON, JSON.createObjectNode());
     return pins;
   }
 
@@ -265,7 +281,7 @@ public final class GcPins {
   }
 
   /**
-   * All five read once, in {@link Source} order, and the body they make: what a caller outside a
+   * All four read once, in {@link Source} order, and the body they make: what a caller outside a
    * gc run hands qits-artifacts.
    */
   public static Reading readAll(PeerClient peers, int attempts, Duration delay, Sleeper sleeper) {
@@ -285,7 +301,7 @@ public final class GcPins {
     }
   }
 
-  /** The five reads of one moment. */
+  /** The four reads of one moment. */
   public record Reading(List<Read> reads) {
 
     /**

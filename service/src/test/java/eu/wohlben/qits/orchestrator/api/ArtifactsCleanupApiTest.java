@@ -39,11 +39,10 @@ class ArtifactsCleanupApiTest {
 
   private static final ObjectMapper JSON = new ObjectMapper();
 
-  /** The five pin answers, keyed by the member qits-artifacts takes each one as. */
+  /** The four pin answers, keyed by the member qits-artifacts takes each one as. */
   private static final Map<String, String> PINS =
       Map.of(
           "deployments", "{\"pins\":[{\"applicationName\":\"qits-ci\",\"shas\":[\"abc\"]}]}",
-          "ciDaemon", "{\"daemonName\":\"qits-ci-daemon\",\"daemonVersion\":\"1\"}",
           "dependencies", "{\"repositories\":[{\"name\":\"qits-ci-service\"}],\"pins\":[]}",
           "workspaceLaunches", "{\"pins\":[{\"image\":\"qits/workspace\",\"version\":\"0\"}]}",
           "projectLaunches", "{\"pins\":[{\"image\":\"qits/project-agent\",\"version\":\"0\"}]}");
@@ -51,7 +50,6 @@ class ArtifactsCleanupApiTest {
   private static final Map<String, String> PIN_PATHS =
       Map.of(
           "deployments", "/deployments/api/pins",
-          "ciDaemon", "/ci/api/daemon",
           "dependencies", "/maintenance/api/pins",
           "workspaceLaunches", "/workspaces/api/pins",
           "projectLaunches", "/projects/api/pins");
@@ -92,10 +90,18 @@ class ArtifactsCleanupApiTest {
     List<String> sent = peers.bodiesFor("/artifacts/api/gc/repositories");
     assertEquals(1, sent.size());
     JsonNode pins = JSON.readTree(sent.getFirst()).path("pins");
-    assertEquals(PINS.keySet(), fieldNames(pins));
+    java.util.Set<String> members = new java.util.HashSet<>(PINS.keySet());
+    members.add("ciDaemon");
+    assertEquals(members, fieldNames(pins));
     for (Map.Entry<String, String> pin : PINS.entrySet()) {
       assertEquals(JSON.readTree(pin.getValue()), pins.get(pin.getKey()), pin.getKey());
     }
+    // qits-ci is retired (qits-3874): never dialled, and its member is {} — a ladder naming no
+    // daemon, which qits-artifacts reads as an answer rather than an unanswered source.
+    assertEquals(JSON.createObjectNode(), pins.get("ciDaemon"));
+    assertTrue(
+        peers.calls.stream().noneMatch(call -> call.url().contains("/ci/api/")),
+        "the retired qits-ci is never dialled: " + peers.calls);
     assertTrue(
         peers.calls.stream().allMatch(call -> call.url().startsWith("http://dev-qits-")),
         "the shipped %test peers: " + peers.calls);
@@ -103,7 +109,8 @@ class ArtifactsCleanupApiTest {
 
   @Test
   void aPinSourceThatCannotBeReadIsAbsentFromTheBodyAndTheRequestIsStillMade() throws Exception {
-    peers.answer("/ci/api/daemon", FakePeers.Scripted.status(500, "{\"message\":\"boom\"}"));
+    peers.answer(
+        "/maintenance/api/pins", FakePeers.Scripted.status(500, "{\"message\":\"boom\"}"));
     peers.answer("/projects/api/pins", FakePeers.Scripted.unreachable("qits-projects: no route"));
 
     given().when().get(BASE).then().statusCode(200).body("executable", equalTo(true));
@@ -111,8 +118,8 @@ class ArtifactsCleanupApiTest {
     JsonNode pins =
         JSON.readTree(peers.bodiesFor("/artifacts/api/gc/repositories").getFirst()).path("pins");
     assertEquals(
-        java.util.Set.of("deployments", "dependencies", "workspaceLaunches"), fieldNames(pins));
-    assertFalse(pins.has("ciDaemon"), "a failed read is absent, not null");
+        java.util.Set.of("deployments", "workspaceLaunches", "ciDaemon"), fieldNames(pins));
+    assertFalse(pins.has("dependencies"), "a failed read is absent, not null");
   }
 
   @Test

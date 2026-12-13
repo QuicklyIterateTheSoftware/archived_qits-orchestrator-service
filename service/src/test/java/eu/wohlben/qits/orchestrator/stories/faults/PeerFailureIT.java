@@ -39,7 +39,7 @@ import org.junit.jupiter.api.BeforeAll;
  * <p>"Fail-closed is an edge, not an {@code if}" is the sentence this repository's working notes
  * open the executor section with, and it is the hardest thing here to see from the outside. Nothing
  * deletes against a keep-set it could not read, and the mechanism is the DEPENDENCY rather than a
- * check inside a step: every step that deletes declares all five pin reads as edges, so a failed pin
+ * check inside a step: every step that deletes declares all four pin reads as edges, so a failed pin
  * read skips every one of them before a body runs (ticket qits-1175). The empty-keep-set path in
  * {@code GcProcess.imagesBody} is kept as a belt and never gets the chance.
  *
@@ -50,8 +50,10 @@ import org.junit.jupiter.api.BeforeAll;
  * platform and a wrong delete was a guard inside one peer. Now a run with an unread pin source
  * deletes nothing.
  *
- * <p>So one story, one broken peer, and a diagram that says it: an arrow to qits-ci carrying a 503,
- * arrows for the reads that answered anyway, and <b>no arrow to any deleter the five pins guard</b>.
+ * <p>So one story, one broken peer, and a diagram that says it: an arrow to qits-projects carrying a
+ * 503, arrows for the reads that answered anyway, and <b>no arrow to any deleter the four pins
+ * guard</b>. (The broken peer was qits-ci, read for its daemon pin, until qits-ci was retired and
+ * that read went with it — qits-3874.)
  * The registry and the host ARE reached, once each, by the measurements that need no pin, so the
  * honest claim is about which calls are missing rather than about which peer is untouched. The one
  * deleter that still runs is qits-mirror's sweep (qits-2253): its tags are guarded by image pins of
@@ -62,7 +64,7 @@ import org.junit.jupiter.api.BeforeAll;
  *
  * <p>{@link StoryPeers#refuse} is the one piece of state in the stand-in, and the class javadoc over
  * there says why it has to be state here and can be a path elsewhere: a gc run's paths are
- * fixed by {@code GcProcess.steps()} and identical in every run, so "qits-ci is down tonight" cannot be
+ * fixed by {@code GcProcess.steps()} and identical in every run, so "qits-projects is down tonight" cannot be
  * spelled as a url the story addresses. It is armed inside a {@code try} and cleared in a {@code
  * finally}, and cleared again in {@code @AfterEach} — a refusal that outlived its story would be a
  * broken peer in somebody else's diagram, and the two would look exactly alike.
@@ -108,13 +110,13 @@ public class PeerFailureIT {
   @UserStory(value = FAIL_CLOSED, category = CATEGORY)
   @UserStoryDescription(
       """
-      qits-ci is being redeployed at three in the morning, so the read that says which daemon binary
-      must survive the night answers 503. Every step that deletes is skipped before its body runs —
+      qits-projects is being redeployed at three in the morning, so the read that says which agent
+      image a launch would pull tomorrow — and so must survive the night — answers 503. Every step that deletes is skipped before its body runs —
       the registry plan and sweep, host images, orphan volumes, the build cache, merged branches,
       decommissioned tags and unclaimed service clients — and the run
       is FAILED, because a peer that could not be read is a failure and not a footnote.
 
-      The reads still happen. The disk is still measured and so is the registry store, the five pin
+      The reads still happen. The disk is still measured and so is the registry store, the three pin
       reads that answered are still read, and so are the repository catalogue and the service-client
       claims, so the night's record still says what the platform held. A run that cannot read its
       whole keep-set deletes nothing, in any store: one night of no reclaim is cheap, and a wrong
@@ -123,8 +125,8 @@ public class PeerFailureIT {
       A skipped step names the step that actually FAILED rather than the skipped neighbour in
       between, so a reader does not have to walk the graph backwards to find the cause. And the
       whole of what "fail-closed" means is visible on the diagram rather than described: one arrow
-      to qits-ci carrying its 503, nine arrows for the reads that answered, and not one arrow to a
-      deleter the five pins guard. The one sweep that still runs is the mirror's: its tags are kept
+      to qits-projects carrying its 503, eight arrows for the reads that answered, and not one arrow
+      to a deleter the four pins guard. The one sweep that still runs is the mirror's: its tags are kept
       by image pins of their own, read and handed to it as on any other night.
       """)
   @UserflowRunsAfter(GarbageCollectionRunIT.class)
@@ -133,9 +135,11 @@ public class PeerFailureIT {
 
     String id;
     JsonPath run;
-    StoryPeers.refuse(StoryPeers.DAEMON_PATH);
+    StoryPeers.refuse(StoryPeers.PROJECT_LAUNCH_PINS_PATH);
     try {
-      story.note("qits-ci is being redeployed; its daemon pin answers 503").as("peer-is-down");
+      story
+          .note("qits-projects is being redeployed; its launch pins answer 503")
+          .as("peer-is-down");
       id = StoryRuns.start(operator(), false);
       run = StoryRuns.detail(operator(), id);
     } finally {
@@ -157,23 +161,25 @@ public class PeerFailureIT {
         .get(StoryTarget.runPath(id))
         .then()
         .statusCode(200)
-        .body(StoryRuns.stepPath("pins.ci") + ".status", equalTo("FAILED"))
-        .body(StoryRuns.stepPath("pins.ci") + ".httpStatus", equalTo(StoryPeers.REFUSED_STATUS))
-        .body(StoryRuns.stepPath("pins.ci") + ".error", containsString("answered 503"))
+        .body(StoryRuns.stepPath("pins.projects") + ".status", equalTo("FAILED"))
+        .body(
+            StoryRuns.stepPath("pins.projects") + ".httpStatus",
+            equalTo(StoryPeers.REFUSED_STATUS))
+        .body(StoryRuns.stepPath("pins.projects") + ".error", containsString("answered 503"))
         // Everything that would delete on the strength of that pin, skipped before a body ran —
         // and each one naming the step that actually failed rather than its neighbour.
         .body(StoryRuns.stepPath("artifacts.plan") + ".status", equalTo("SKIPPED"))
-        .body(StoryRuns.stepPath("artifacts.plan") + ".error", equalTo("skipped: pins.ci failed"))
+        .body(StoryRuns.stepPath("artifacts.plan") + ".error", equalTo("skipped: pins.projects failed"))
         .body(StoryRuns.stepPath("artifacts.sweep") + ".status", equalTo("SKIPPED"))
-        .body(StoryRuns.stepPath("artifacts.sweep") + ".error", equalTo("skipped: pins.ci failed"))
-        // tags.sweep carries all five pin edges too, so the same broken read skips it before its
+        .body(StoryRuns.stepPath("artifacts.sweep") + ".error", equalTo("skipped: pins.projects failed"))
+        // tags.sweep carries all four pin edges too, so the same broken read skips it before its
         // body — carrying every pin, not just pins.deployments — is ever built.
         .body(StoryRuns.stepPath("tags.sweep") + ".status", equalTo("SKIPPED"))
-        .body(StoryRuns.stepPath("tags.sweep") + ".error", equalTo("skipped: pins.ci failed"));
+        .body(StoryRuns.stepPath("tags.sweep") + ".error", equalTo("skipped: pins.projects failed"));
     story
         .note(
             "the registry plan and the sweep behind it are SKIPPED before either body runs — the"
-                + " edge is the guarantee — and both name pins.ci, the step that actually failed,"
+                + " edge is the guarantee — and both name pins.projects, the step that actually failed,"
                 + " rather than the skipped neighbour in between")
         .as("fail-closed-cascade");
 
@@ -183,11 +189,10 @@ public class PeerFailureIT {
         .get(StoryTarget.runPath(id))
         .then()
         .statusCode(200)
-        // The reads still run: the other four pins, the catalogue, the claims, the measurements.
+        // The reads still run: the other three pins, the catalogue, the claims, the measurements.
         .body(StoryRuns.stepPath("pins.deployments") + ".status", equalTo("SUCCEEDED"))
         .body(StoryRuns.stepPath("pins.dependencies") + ".status", equalTo("SUCCEEDED"))
         .body(StoryRuns.stepPath("pins.workspaces") + ".status", equalTo("SUCCEEDED"))
-        .body(StoryRuns.stepPath("pins.projects") + ".status", equalTo("SUCCEEDED"))
         .body(StoryRuns.stepPath("usage.before") + ".status", equalTo("SUCCEEDED"))
         .body(StoryRuns.stepPath("artifacts.usage.before") + ".status", equalTo("SUCCEEDED"))
         .body(StoryRuns.stepPath("repos.catalogue") + ".status", equalTo("SUCCEEDED"))
@@ -198,18 +203,18 @@ public class PeerFailureIT {
         .body(StoryRuns.stepPath("containers.build-cache") + ".status", equalTo("SKIPPED"))
         .body(
             StoryRuns.stepPath("containers.build-cache") + ".error",
-            equalTo("skipped: pins.ci failed"))
+            equalTo("skipped: pins.projects failed"))
         .body(StoryRuns.stepPath("branches.sweep") + ".status", equalTo("SKIPPED"))
         .body(StoryRuns.stepPath("idp.service-clients") + ".status", equalTo("SKIPPED"))
-        // …but not the mirror's: the five pins do not guard its tags, its own image pins do.
+        // …but not the mirror's: the four pins do not guard its tags, its own image pins do.
         .body(StoryRuns.stepPath("pins.mirror-images") + ".status", equalTo("SUCCEEDED"))
         .body(StoryRuns.stepPath("mirror.sweep") + ".status", equalTo("SUCCEEDED"));
     story
         .note(
-            "the reads still ran — five pins, the catalogue, the claims and both opening"
+            "the reads still ran — three pins, the catalogue, the claims and both opening"
                 + " measurements — and every other deleter was skipped too: host images, volumes,"
                 + " build cache, branches and service clients. The mirror is swept against its own"
-                + " image pins, which no broken five-pin read stands between")
+                + " image pins, which no broken four-pin read stands between")
         .as("every-deleter-skipped");
 
     operator()
@@ -221,12 +226,12 @@ public class PeerFailureIT {
         // usage.after waits on the registry sweep, which was skipped BECAUSE something failed — so
         // this skip cascades, and it too names the origin.
         .body(StoryRuns.stepPath("usage.after") + ".status", equalTo("SKIPPED"))
-        .body(StoryRuns.stepPath("usage.after") + ".error", equalTo("skipped: pins.ci failed"))
+        .body(StoryRuns.stepPath("usage.after") + ".error", equalTo("skipped: pins.projects failed"))
         .body(StoryRuns.stepPath("artifacts.usage.after") + ".status", equalTo("SKIPPED"))
         .body(
             StoryRuns.stepPath("artifacts.usage.after") + ".error",
-            equalTo("skipped: pins.ci failed"))
-        .body("summary", containsString("pins.ci FAILED"));
+            equalTo("skipped: pins.projects failed"))
+        .body("summary", containsString("pins.projects FAILED"));
     story
         .note(
             "the closing measurement is skipped too, and by the same origin: a FAILURE skip is"
@@ -398,18 +403,19 @@ public class PeerFailureIT {
     from(StoryIdentities.OPERATOR, "GET " + StoryTarget.RUN_LABEL_PATH + " -> 200");
 
     // The broken peer, drawn with the status it answered — evidence rather than a claim.
-    to(StoryPeers.CI, StoryPeers.label("GET", StoryPeers.DAEMON_PATH, StoryPeers.REFUSED_STATUS));
-    // …and the eight reads that happened anyway. Each store was measured once rather than twice,
+    to(
+        StoryPeers.PROJECTS,
+        StoryPeers.label("GET", StoryPeers.PROJECT_LAUNCH_PINS_PATH, StoryPeers.REFUSED_STATUS));
+    // …and the reads that happened anyway. Each store was measured once rather than twice,
     // because both after-steps were skipped.
     to(StoryPeers.CONTAINERS, StoryPeers.read(StoryPeers.USAGE_PATH));
     to(StoryPeers.ARTIFACTS, StoryPeers.read(StoryPeers.STORE_PATH));
     to(StoryPeers.MAINTENANCE, StoryPeers.read(StoryPeers.DEPENDENCY_PINS_PATH));
     to(StoryPeers.WORKSPACES, StoryPeers.read(StoryPeers.WORKSPACE_LAUNCH_PINS_PATH));
-    to(StoryPeers.PROJECTS, StoryPeers.read(StoryPeers.PROJECT_LAUNCH_PINS_PATH));
     to(StoryPeers.DEPLOYMENTS, StoryPeers.read(StoryPeers.PINS_PATH));
     to(StoryPeers.GITHOST, StoryPeers.read(StoryPeers.REPOSITORIES_PATH));
     to(StoryPeers.DEPLOYMENTS, StoryPeers.read(StoryPeers.CLAIMS_PATH));
-    // …and the mirror's own pair, which the five pins do not guard (qits-2253).
+    // …and the mirror's own pair, which the four pins do not guard (qits-2253).
     to(StoryPeers.MAINTENANCE, StoryPeers.read(StoryPeers.MIRROR_IMAGE_PINS_PATH));
     to(StoryPeers.MIRROR, StoryPeers.written(StoryPeers.MIRROR_SWEEP_PATH));
     // …and the toggles retirement, which deletes nothing and waits on nothing (qits-2703).
@@ -418,7 +424,7 @@ public class PeerFailureIT {
     // THE CLAIM A PRESENCE CHECK CANNOT MAKE. Nothing that DELETES was called, in any store, because
     // a pin source could not be read. Every deleter's path has `/gc/` in it except the usage read,
     // which is a measurement; the registry and the host are reached for their size only. The
-    // mirror's sweep is the exception the five pins do not cover: its tags have pins of their own.
+    // mirror's sweep is the exception the four pins do not cover: its tags have pins of their own.
     UserflowReport report = ReportAssertions.read(CATEGORY_SLUG, FAIL_CLOSED_SLUG);
     assertTrue(
         report.network().stream()
@@ -432,11 +438,11 @@ public class PeerFailureIT {
     assertTrue(
         report.network().stream().noneMatch(edge -> StoryPeers.IDP.equals(edge.to())),
         () -> "qits-idp was asked to delete without every pin: " + report.network());
-    // Two in, twelve out: the 503, nine reads that answered, the mirror's sweep and the toggles
+    // Two in, eleven out: the 503, eight reads that answered, the mirror's sweep and the toggles
     // retirement (qits-2703). The credential was minted an hour ago by the first run of the
     // catalogue, so no token arrow belongs here — see StoryPeers on why exactly one story owns that
     // edge.
-    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, FAIL_CLOSED_SLUG, 14);
+    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, FAIL_CLOSED_SLUG, 13);
     ReportAssertions.assertOnlyEdgesFrom(
         CATEGORY_SLUG,
         FAIL_CLOSED_SLUG,
@@ -457,9 +463,9 @@ public class PeerFailureIT {
     // THE CLAIM. Not one request reached qits-idp — no sweep, and no token either: the credential
     // was minted by the first run of the catalogue and is cached for the hour.
     ReportAssertions.assertNoEdgesTo(CATEGORY_SLUG, CLAIMS_UNREAD_SLUG, StoryPeers.IDP);
-    // Two in, nineteen out: the eighteen calls that need no claim (the toggles retirement among
+    // Two in, eighteen out: the seventeen calls that need no claim (the toggles retirement among
     // them, qits-2703), the claims read as its 503 — and no service-client sweep.
-    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, CLAIMS_UNREAD_SLUG, 21);
+    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, CLAIMS_UNREAD_SLUG, 20);
     ReportAssertions.assertOnlyEdgesFrom(
         CATEGORY_SLUG,
         CLAIMS_UNREAD_SLUG,
@@ -487,10 +493,10 @@ public class PeerFailureIT {
         StoryTarget.SERVICE,
         StoryPeers.MIRROR,
         StoryPeers.written(StoryPeers.MIRROR_SWEEP_PATH));
-    // Two in, twenty out: every call of a whole run (each store's two measurements one arrow, the
+    // Two in, nineteen out: every call of a whole run (each store's two measurements one arrow, the
     // toggles retirement included, qits-2703), the image pin read drawn as its 503 — six asks, one
     // arrow.
-    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, IMAGE_PINS_UNREAD_SLUG, 22);
+    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, IMAGE_PINS_UNREAD_SLUG, 21);
     ReportAssertions.assertOnlyEdgesFrom(
         CATEGORY_SLUG,
         IMAGE_PINS_UNREAD_SLUG,

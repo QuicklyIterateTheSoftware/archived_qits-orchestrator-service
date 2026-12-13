@@ -26,7 +26,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * The gc process against faked peers: the twenty-two steps, the bodies they send, the summaries they
+ * The gc process against faked peers: the twenty-one steps, the bodies they send, the summaries they
  * read back, and what a broken pin read does.
  *
  * <p>The peers are {@link FakePeers}, an {@code @Alternative} over {@code PeerClient}'s two call
@@ -41,7 +41,8 @@ class GcProcessTest {
   private static final String USAGE = "/containers/api/gc/usage";
   private static final String STORE = "/artifacts/api/store/summary";
   private static final String DEPLOYMENT_PINS = "/deployments/api/pins";
-  private static final String CI_PIN = "/ci/api/daemon";
+  /** qits-ci's daemon pin, read by {@code pins.ci} until qits-ci was retired (qits-3874). */
+  private static final String RETIRED_CI_PIN = "/ci/api/daemon";
   private static final String DEPENDENCY_PINS = "/maintenance/api/pins";
   private static final String WORKSPACE_LAUNCH_PINS = "/workspaces/api/pins";
   private static final String PROJECT_LAUNCH_PINS = "/projects/api/pins";
@@ -75,7 +76,7 @@ class GcProcessTest {
       """;
 
   private static final String PIN_EDGES =
-      "pins.deployments,pins.ci,pins.dependencies,pins.workspaces,pins.projects";
+      "pins.deployments,pins.dependencies,pins.workspaces,pins.projects";
 
   /**
    * Every path a deleting step calls. A run with an unread pin source calls none of them — except
@@ -158,13 +159,6 @@ class GcProcessTest {
             """
             {"pins":[{"applicationName":"qits-ci","shas":["aaa111","bbb222"]},
                      {"applicationName":"qits-gateway","shas":["ccc333"]}]}
-            """));
-    peers.answer(
-        CI_PIN,
-        FakePeers.Scripted.ok(
-            """
-            {"daemonName":"qits-ci-daemon","daemonVersion":"2026.815.120000",
-             "previousDaemonVersion":"2026.814.101010","source":"pinned"}
             """));
     peers.answer(
         PLAN,
@@ -333,7 +327,7 @@ class GcProcessTest {
   }
 
   @Test
-  void aHealthyPlatformRunsAllTwentyTwoStepsAndSummarisesEachFromTheAnswer() {
+  void aHealthyPlatformRunsAllTwentyOneStepsAndSummarisesEachFromTheAnswer() {
     UUID id = executor.start("gc", RunTrigger.MANUAL, false);
     OpRun run = awaitClosed(id);
 
@@ -345,7 +339,6 @@ class GcProcessTest {
             "usage.before",
             "artifacts.usage.before",
             "pins.deployments",
-            "pins.ci",
             "pins.dependencies",
             "pins.workspaces",
             "pins.projects",
@@ -381,8 +374,6 @@ class GcProcessTest {
         "store 51.2 GB (oci 50.7 GB, docs 164.2 MB, sboms 112.6 MB)",
         steps.get("artifacts.usage.after").summary);
     assertEquals("2 applications pinned", steps.get("pins.deployments").summary);
-    assertEquals(
-        "qits-ci-daemon 2026.815.120000 (previous 2026.814.101010)", steps.get("pins.ci").summary);
     assertEquals("3 manifest pins across 2 repositories", steps.get("pins.dependencies").summary);
     assertEquals(
         "2 launch images — what a workspace/editor start would pull today",
@@ -573,7 +564,7 @@ class GcProcessTest {
                         || s.dependsOn().contains("mirror.sweep"),
                     s.id() + " depends on a mirror step: " + s.dependsOn()));
     // …and they are in no other store's pin body: the artifacts plan and the tag sweep carry the
-    // five sources and nothing else.
+    // four sources and the retired ciDaemon member, and nothing else.
     assertEquals(5, json(peers.bodiesFor(PLAN).getFirst()).get("pins").size());
     assertEquals(5, json(peers.bodiesFor(TAGS).getFirst()).get("pins").size());
   }
@@ -720,8 +711,8 @@ class GcProcessTest {
   }
 
   @Test
-  void aFailedFivePinReadStillSweepsTheMirror() {
-    // The other direction: the five sources guard the other stores, not the mirror's tags.
+  void aFailedFourPinReadStillSweepsTheMirror() {
+    // The other direction: the four sources guard the other stores, not the mirror's tags.
     peers.answer(DEPLOYMENT_PINS, FakePeers.Scripted.unreachable("qits-deployments: no route"));
 
     UUID id = executor.start("gc", RunTrigger.MANUAL, false);
@@ -818,12 +809,12 @@ class GcProcessTest {
   }
 
   @Test
-  void theTagsSweepStepDependsOnAllFivePinsAndTheCatalogueAndEmbedsThePinsVerbatim() {
+  void theTagsSweepStepDependsOnAllFourPinsAndTheCatalogueAndEmbedsThePinsVerbatim() {
     UUID id = executor.start("gc", RunTrigger.MANUAL, false);
     awaitClosed(id);
 
     assertEquals(
-        "pins.deployments,pins.ci,pins.dependencies,pins.workspaces,pins.projects,repos.catalogue",
+        "pins.deployments,pins.dependencies,pins.workspaces,pins.projects,repos.catalogue",
         runs.steps(id).stream()
             .filter(step -> "tags.sweep".equals(step.stepId))
             .findFirst()
@@ -833,10 +824,11 @@ class GcProcessTest {
     JsonNode body = json(peers.bodiesFor(TAGS).getFirst());
     assertFalse(body.get("dryRun").asBoolean());
     JsonNode pins = body.get("pins");
-    // The same pins object artifacts.plan sends, verbatim — all five sources.
+    // The same pins object artifacts.plan sends, verbatim — all four sources, and the retired
+    // qits-ci member as {}: the githost answers 400 to a body without it (qits-3874).
     assertEquals(
         "qits-ci", pins.get("deployments").get("pins").get(0).get("applicationName").asText());
-    assertEquals("2026.815.120000", pins.get("ciDaemon").get("daemonVersion").asText());
+    assertEquals(JSON.createObjectNode(), pins.get("ciDaemon"));
     assertEquals(
         "eu.wohlben.qits:qits-blobstore",
         pins.get("dependencies").get("pins").get(0).get("name").asText());
@@ -984,7 +976,7 @@ class GcProcessTest {
   }
 
   @Test
-  void thePinsGoToArtifactsVerbatimUnderTheFiveNamesItReads() {
+  void thePinsGoToArtifactsVerbatimUnderTheFourNamesItReadsAndTheRetiredCiMember() {
     UUID id = executor.start("gc", RunTrigger.MANUAL, false);
     awaitClosed(id);
 
@@ -992,7 +984,11 @@ class GcProcessTest {
     JsonNode pins = planBody.get("pins");
     assertEquals(
         "qits-ci", pins.get("deployments").get("pins").get(0).get("applicationName").asText());
-    assertEquals("2026.815.120000", pins.get("ciDaemon").get("daemonVersion").asText());
+    // qits-ci is retired (qits-3382): nothing is read for it, and its member is {} — a ladder naming
+    // no daemon, which qits-artifacts reads as an answer that pins nothing. Absent, it would read as
+    // an unanswered source and refuse the plan.
+    assertEquals(JSON.createObjectNode(), pins.get("ciDaemon"));
+    assertEquals(0, peers.callsTo(RETIRED_CI_PIN), "the retired qits-ci is never dialled");
     // The two consumption sources, and they are the ones no deployment and no release date can
     // stand in for: what a repository's main still references, and what a launch would pull.
     assertEquals(
@@ -1077,7 +1073,6 @@ class GcProcessTest {
             "usage.before",
             "artifacts.usage.before",
             "pins.deployments",
-            "pins.ci",
             "pins.dependencies",
             "pins.workspaces",
             "pins.projects",
@@ -1121,7 +1116,7 @@ class GcProcessTest {
     assertEquals("skipped: pins.workspaces failed", steps.get("artifacts.plan").error);
     assertEquals(RunStatus.SKIPPED.name(), steps.get("artifacts.sweep").status);
     assertTrue(peers.bodiesFor(PLAN).isEmpty(), "no plan may be asked for without every pin source");
-    // tags.sweep carries all five pin edges too, so the same broken source skips it.
+    // tags.sweep carries all four pin edges too, so the same broken source skips it.
     assertEquals(RunStatus.SKIPPED.name(), steps.get("tags.sweep").status);
     assertEquals("skipped: pins.workspaces failed", steps.get("tags.sweep").error);
     assertTrue(peers.bodiesFor(TAGS).isEmpty(), "no tag may be decommissioned without every pin source");

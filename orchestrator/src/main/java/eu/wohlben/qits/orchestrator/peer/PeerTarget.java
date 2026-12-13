@@ -1,7 +1,10 @@
 package eu.wohlben.qits.orchestrator.peer;
 
 /**
- * The eleven peers, by their wire name.
+ * The ten peers, by their wire name.
+ *
+ * <p>qits-ci was the eleventh, read for the CI daemon pin; it was retired by qits-3382 and its
+ * target went with the {@code pins.ci} step (qits-3874).
  *
  * <p>Constants rather than an enum because the same string is two things at once: the value a step
  * reports as its {@code target}, and the middle of the config key {@code
@@ -19,9 +22,6 @@ public final class PeerTarget {
 
   /** qits-containers — the platform's docker socket: images, volumes and buildkit cache. */
   public static final String CONTAINERS = "containers";
-
-  /** qits-ci — the daemon-binary pin. */
-  public static final String CI = "ci";
 
   /** qits-platform-deployments — the image shas a restart or a rollback would pull. */
   public static final String DEPLOYMENTS = "deployments";

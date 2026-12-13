@@ -90,7 +90,6 @@ public final class ContractPeers {
       T client, java.util.function.Function<String, String> url) {
     client.artifactsUrl = url.apply(PeerTarget.ARTIFACTS);
     client.containersUrl = url.apply(PeerTarget.CONTAINERS);
-    client.ciUrl = url.apply(PeerTarget.CI);
     client.deploymentsUrl = url.apply(PeerTarget.DEPLOYMENTS);
     client.projectsUrl = url.apply(PeerTarget.PROJECTS);
     client.githostUrl = url.apply(PeerTarget.GITHOST);

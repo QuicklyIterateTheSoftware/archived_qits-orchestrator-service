@@ -50,12 +50,12 @@ import org.junit.jupiter.api.TestMethodOrder;
  * but its own run log, and makes no decision an owner has not published as an API. Everything it
  * does therefore happens on the far side of a socket, and a diagram of what it did is the only
  * complete account of a run there is. {@link StoryPeers} is that far side — one stub answering as
- * qits-containers, qits-artifacts, qits-ci, qits-platform-deployments, qits-projects, qits-githost,
+ * qits-containers, qits-artifacts, qits-platform-deployments, qits-projects, qits-githost,
  * qits-workspaces, qits-platform-maintenance, qits-idp, qits-mirror and qits-toggles, told apart by path
  * prefix — qits-idp twice over, as the service-client sweep and as the issuer of the credential
  * this service presents to each of them.
  *
- * <p><b>Three stories, three runs, and each one is a different sentence about the same twenty-two
+ * <p><b>Three stories, three runs, and each one is a different sentence about the same twenty-one
  * steps:</b>
  *
  * <ol>
@@ -118,8 +118,8 @@ public class GarbageCollectionRunIT {
       service contributes is ORDER and a PIN SET — it deletes nothing itself.
 
       An operator presses Run now. The answer is a 202 and an id, because the work is minutes of
-      somebody else's pruning; the browser then polls the run while it happens. Twenty-two steps run
-      in declaration order: the disk and the registry store are measured, the five pin reads say what
+      somebody else's pruning; the browser then polls the run while it happens. Twenty-one steps run
+      in declaration order: the disk and the registry store are measured, the four pin reads say what
       must survive and a sixth says which images the mirror must keep, the registry is planned and
       swept, host images, orphan volumes and build cache are collected, the repository catalogue is
       read and merged branches are swept, decommissioned git tags are swept on the host and its
@@ -129,13 +129,12 @@ public class GarbageCollectionRunIT {
       any more.
 
       The pins are the point. A pin is something a collection must not delete — an image sha a
-      restart or a rollback would pull, the ci daemon binary a run would launch, a version a
-      repository's main still references, the image a launch would pull today — and they are read ONCE and handed to every deleter, so every
+      restart or a rollback would pull, a version a repository's main still references, the image a launch would pull today — and they are read ONCE and handed to every deleter, so every
       deleter judges against one answer taken at one moment. They are read here rather than by
       qits-artifacts because this is the one component that holds an identity for every peer; the
       readers that used to live over there had no credential and were being refused.
 
-      Three of the five are CONSUMPTION rather than deployment, and nothing else on the platform can
+      Three of the four are CONSUMPTION rather than deployment, and nothing else on the platform can
       answer for them: no deployment names the library a pom pins, and none names the workspace
       image a person's next click pulls. Before they were read, the only thing keeping either alive
       was how recently somebody happened to ask for it.
@@ -164,11 +163,11 @@ public class GarbageCollectionRunIT {
     assertEquals("SUCCEEDED", run.getString("status"), "the run did not succeed: " + run.prettify());
     story
         .note(
-            "the browser polls the run while it happens; twenty-two steps later it is SUCCEEDED and"
+            "the browser polls the run while it happens; twenty-one steps later it is SUCCEEDED and"
                 + " the run's own summary is one line per step")
         .as("run-succeeded");
 
-    // The twenty-two steps, each with the line it read out of its peer's answer. Asserting the SENTENCE
+    // The twenty-one steps, each with the line it read out of its peer's answer. Asserting the SENTENCE
     // rather than a status is what pins "computes nothing": every figure below is a number the
     // owner of that store reported, quoted back.
     operator()
@@ -177,7 +176,7 @@ public class GarbageCollectionRunIT {
         .get(StoryTarget.runPath(id))
         .then()
         .statusCode(200)
-        .body("steps.size()", equalTo(22))
+        .body("steps.size()", equalTo(21))
         .body("steps.status", everyItem(equalTo("SUCCEEDED")))
         .body(
             StoryRuns.stepPath("usage.before") + ".summary",
@@ -186,9 +185,6 @@ public class GarbageCollectionRunIT {
             StoryRuns.stepPath("artifacts.usage.before") + ".summary",
             equalTo("store 51.2 GB (oci 50.7 GB, docs 164.2 MB, sboms 112.6 MB)"))
         .body(StoryRuns.stepPath("pins.deployments") + ".summary", equalTo("1 application pinned"))
-        .body(
-            StoryRuns.stepPath("pins.ci") + ".summary",
-            equalTo("qits-ci-daemon 2026.815.120000 (previous 2026.814.101010)"))
         .body(
             StoryRuns.stepPath("pins.dependencies") + ".summary",
             equalTo("1 manifest pin across 1 repository"))
@@ -275,24 +271,27 @@ public class GarbageCollectionRunIT {
         run.getString(StoryRuns.stepPath("artifacts.plan") + ".request.body");
     assertTrue(
         planRequest.contains("\"deployments\"")
-            && planRequest.contains("\"ciDaemon\"")
             && planRequest.contains("\"dependencies\"")
             && planRequest.contains("\"workspaceLaunches\"")
             && planRequest.contains("\"projectLaunches\""),
-        "the registry plan did not carry all five pin sources: " + planRequest);
+        "the registry plan did not carry all four pin sources: " + planRequest);
+    // qits-ci is retired (qits-3874): its member rides as {}, which qits-artifacts reads as a ladder
+    // naming no daemon — absent, it would read as an unanswered source and refuse the plan.
+    assertTrue(
+        planRequest.contains("\"ciDaemon\":{}"),
+        "the retired qits-ci member is not {}: " + planRequest);
     assertTrue(
         !planRequest.contains("\"configuredImages\""),
         "qits-configuration holds no image pins any more (qits-1176): " + planRequest);
     assertTrue(
         planRequest.contains(StoryPeers.PINNED_SHA)
-            && planRequest.contains(StoryPeers.CI_DAEMON_VERSION)
             && planRequest.contains(StoryPeers.MANIFEST_PIN_VERSION)
             && planRequest.contains(StoryPeers.LAUNCHED_IMAGE_VERSION),
         "the pins were re-shaped rather than handed on verbatim: " + planRequest);
     story
         .note(
-            "all five pin answers travel into the registry plan VERBATIM — the deployer's document,"
-                + " the ci daemon's, the manifest dependencies every repository's main references,"
+            "all four pin answers travel into the registry plan VERBATIM — the deployer's document,"
+                + " the manifest dependencies every repository's main references,"
                 + " and what each launching service would pull today — re-embedded rather than re-shaped, because every one of those contracts"
                 + " belongs to another repository")
         .as("pins-handed-on-verbatim");
@@ -355,7 +354,7 @@ public class GarbageCollectionRunIT {
     JsonPath run = StoryRuns.detail(operator(), id);
     assertEquals("SUCCEEDED", run.getString("status"), "the dry run did not succeed: " + run.prettify());
     story
-        .note("the operator asks for a dry run: the same twenty-two steps, with dryRun on the request")
+        .note("the operator asks for a dry run: the same twenty-one steps, with dryRun on the request")
         .as("dry-run-accepted");
 
     operator()
@@ -501,19 +500,19 @@ public class GarbageCollectionRunIT {
     // route rather than how impatient the watching was.
     from(COLLECTED_SLUG, StoryIdentities.OPERATOR, "POST " + StoryTarget.GC_RUNS_PATH + " -> 202");
     from(COLLECTED_SLUG, StoryIdentities.OPERATOR, "GET " + StoryTarget.RUN_LABEL_PATH + " -> 200");
-    // …and what the run sent. Twenty calls to ten owners, drawn from the far side's own
+    // …and what the run sent. Nineteen calls to nine owners, drawn from the far side's own
     // recording, because a process that only sends requests leaves its evidence nowhere else.
     everyPeerCallOf(COLLECTED_SLUG);
     to(COLLECTED_SLUG, StoryPeers.ARTIFACTS, StoryPeers.written(StoryPeers.SWEEP_PATH));
-    // The credential this service presents to all ten. One client mints it, once, on this run —
+    // The credential this service presents to all nine. One client mints it, once, on this run —
     // and the mint is cached for an hour, so no later story carries it.
     to(COLLECTED_SLUG, StoryPeers.IDP, StoryPeers.written(StoryPeers.TOKEN_PATH));
-    // TWO in, twenty-one out. Each store is measured twice and draws once, because the before and the
+    // TWO in, twenty out. Each store is measured twice and draws once, because the before and the
     // after of a store are deliberately the same call: the run's own measurement of what it
     // achieved, taken by the component that owns the store rather than added up from what each step
     // claimed. There are two such pairs — the host's disk and the registry's bytes — and the second
     // exists because the first cannot see it.
-    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, COLLECTED_SLUG, 23);
+    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, COLLECTED_SLUG, 22);
     ReportAssertions.assertOnlyEdgesFrom(
         CATEGORY_SLUG, COLLECTED_SLUG, List.of(StoryIdentities.OPERATOR, StoryTarget.SERVICE));
 
@@ -526,12 +525,12 @@ public class GarbageCollectionRunIT {
     from(MEASURED_SLUG, StoryIdentities.OPERATOR, "POST " + StoryTarget.GC_RUNS_PATH + " -> 202");
     from(MEASURED_SLUG, StoryIdentities.OPERATOR, "GET " + StoryTarget.RUN_LABEL_PATH + " -> 200");
     everyPeerCallOf(MEASURED_SLUG);
-    // TWENTY-ONE, two fewer than the real run's twenty-three: the token mint belongs to the first story,
+    // TWENTY, two fewer than the real run's twenty-two: the token mint belongs to the first story,
     // and the registry sweep is the only arrow a dry run does not draw. qits-artifacts is still reached — the PLAN is what
     // a dry run is for, and so is the store measurement either side of it — so this is a count
     // rather than an absence, and the count is the assertion that would notice a withheld step
     // quietly making its call after all.
-    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, MEASURED_SLUG, 21);
+    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, MEASURED_SLUG, 20);
     ReportAssertions.assertOnlyEdgesFrom(
         CATEGORY_SLUG, MEASURED_SLUG, List.of(StoryIdentities.OPERATOR, StoryTarget.SERVICE));
 
@@ -546,10 +545,10 @@ public class GarbageCollectionRunIT {
     from(SERIALISED_SLUG, StoryIdentities.OPERATOR, "GET " + StoryTarget.RUN_LABEL_PATH + " -> 200");
     everyPeerCallOf(SERIALISED_SLUG);
     to(SERIALISED_SLUG, StoryPeers.ARTIFACTS, StoryPeers.written(StoryPeers.SWEEP_PATH));
-    // TWENTY-THREE: three doors and twenty peer calls. The refused caller added an arrow to this
+    // TWENTY-TWO: three doors and nineteen peer calls. The refused caller added an arrow to this
     // service and none beyond it — which is the point of the story, and the reason the count is
     // asserted rather than only the 409.
-    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, SERIALISED_SLUG, 23);
+    ReportAssertions.assertEdgeCount(CATEGORY_SLUG, SERIALISED_SLUG, 22);
     ReportAssertions.assertOnlyEdgesFrom(
         CATEGORY_SLUG,
         SERIALISED_SLUG,
@@ -564,8 +563,8 @@ public class GarbageCollectionRunIT {
   }
 
   /**
-   * The nineteen calls every gc run makes whatever else is true of it — the registry sweep is the
-   * twentieth.
+   * The eighteen calls every gc run makes whatever else is true of it — the registry sweep is the
+   * nineteenth.
    */
   private static void everyPeerCallOf(String slug) {
     to(slug, StoryPeers.CONTAINERS, StoryPeers.read(StoryPeers.USAGE_PATH));
@@ -581,7 +580,6 @@ public class GarbageCollectionRunIT {
     to(slug, StoryPeers.CONTAINERS, StoryPeers.written(StoryPeers.VOLUMES_PATH));
     to(slug, StoryPeers.CONTAINERS, StoryPeers.written(StoryPeers.BUILD_CACHE_PATH));
     to(slug, StoryPeers.DEPLOYMENTS, StoryPeers.read(StoryPeers.PINS_PATH));
-    to(slug, StoryPeers.CI, StoryPeers.read(StoryPeers.DAEMON_PATH));
     to(slug, StoryPeers.ARTIFACTS, StoryPeers.written(StoryPeers.PLAN_PATH));
     to(slug, StoryPeers.GITHOST, StoryPeers.read(StoryPeers.REPOSITORIES_PATH));
     to(slug, StoryPeers.WORKSPACES, StoryPeers.written(StoryPeers.BRANCHES_PATH));
