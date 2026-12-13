@@ -332,7 +332,7 @@
     {
       "id": "tags.sweep",
       "name": "Decommissioned git tags",
-      "target": "projects",
+      "target": "githost",
       "dependsOn": [
         "pins.deployments",
         "pins.ci",
@@ -347,7 +347,7 @@
       "httpStatus": 200,
       "request": {
         "method": "POST",
-        "url": "http://dev-qits-projects:8080/projects/api/gc/tags",
+        "url": "http://dev-qits-githost-goservice:8080/githost/api/gc/tags",
         "body": null
       },
       "response": null,

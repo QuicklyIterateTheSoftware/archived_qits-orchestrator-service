@@ -48,7 +48,7 @@ import java.util.UUID;
  * <p><b>{@code consumes} is what this service reads</b>: the fields {@link GcSummaries} turns into
  * the step's line, and the fields a later step's request is built from ({@code pins[].shas} for the
  * image keep-set, {@code repositories[].id} for the branch sweep, {@code claims[]} for qits-idp). A
- * pin answer is also forwarded WHOLE to qits-artifacts and qits-projects: that
+ * pin answer is also forwarded WHOLE to qits-artifacts and the githost: that
  * part is a contract between the pin source and its reader, not this service's, so it is not bound
  * here.
  *
@@ -209,15 +209,18 @@ final class GcContract {
           // qits-projects-service
           row(PeerTarget.PROJECTS, GcProcess.PINS_PROJECTS, "an agent launch image in use",
               "listLaunchPins", NOTHING, "pins[]"),
-          row(PeerTarget.PROJECTS, GcProcess.TAGS_SWEEP, "repositories with decommissionable tags",
-              "collectTags", GcContract::pinsFromBody,
-              "deleted[].host", "deleted[].twin", "repositories", "errors[]", "dryRun",
-              "kept.newest", "kept.pinnedVersion", "kept.gitlink", "kept.inFlight", "kept.young"),
           // qits-githost-goservice: the repository catalogue, the githost's rows since it owns
           // them (qits-3387). A row's name and main branch may be null while it is not named yet.
           row(PeerTarget.GITHOST, GcProcess.REPOS_CATALOGUE, "a project with repository rows",
               "listRepositoryRecords", NOTHING,
               "repositories[].id", "repositories[].name", "repositories[].mainBranch"),
+          // The tag sweep, the githost's since qits-projects stopped serving its door (qits-3841).
+          // Recorded on a dry run with every pin source empty, so the row runs the step dry and
+          // seeds the five pins from the recorded body.
+          row(PeerTarget.GITHOST, GcProcess.TAGS_SWEEP, "a repository with release tags",
+              "collectTags", GcContract::pinsFromBody,
+              "deleted[].host", "deleted[].twin", "repositories", "errors[]", "dryRun",
+              "kept.newest", "kept.pinnedVersion", "kept.gitlink", "kept.inFlight", "kept.young"),
           // qits-idp-service. The GC door is called, like every peer, with this service's own
           // BEARER (PeerClient sends `Authorization: Bearer <PeerTokens' token>`), which that door
           // alone accepts for a qits:system service client: the state is the one judged by the

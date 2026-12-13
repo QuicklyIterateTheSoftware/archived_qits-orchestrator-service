@@ -228,7 +228,7 @@ public final class GcPins {
   }
 
   /**
-   * The five pin answers, re-embedded verbatim under the names qits-artifacts (and qits-projects'
+   * The five pin answers, re-embedded verbatim under the names qits-artifacts (and the githost's
    * tag sweep) take them by:
    *
    * <pre>

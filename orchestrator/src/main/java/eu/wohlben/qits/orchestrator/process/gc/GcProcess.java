@@ -88,7 +88,7 @@ import java.util.Optional;
  * containers.build-cache containers     POST /containers/api/gc/build-cache  ← usage.before, pins.*
  * repos.catalogue        githost        GET  /githost/api/repository-records
  * branches.sweep         workspaces     POST /workspaces/api/gc/branches     ← repos.catalogue, pins.*
- * tags.sweep             projects       POST /projects/api/gc/tags {pins}    ← pins.*, repos.catalogue
+ * tags.sweep             githost        POST /githost/api/gc/tags {pins}     ← pins.*, repos.catalogue
  * claims.idp-clients     deployments    GET  /deployments/api/claims/idp-clients
  * idp.service-clients    idp            POST /idp/api/gc/service-clients     ← claims.idp-clients, pins.*
  * mirror.sweep           mirror         POST /mirror/api/gc/sweep {pins:{images}}  (no edge)
@@ -107,9 +107,10 @@ import java.util.Optional;
  * because a FAILED plan would skip the sweep that does the repair.
  *
  * <p><b>{@code pins.workspaces} and {@code pins.projects} ride peers this process already drives.</b>
- * qits-workspaces is the branch sweep's peer and qits-projects the tag sweep's, so the two effective
- * pin reads cost no target url, no oidc client and no new configuration — only a second path on a
- * socket that was already open. That is the whole reason the pattern scales: the service that would
+ * qits-workspaces is the branch sweep's peer and qits-projects was the tag sweep's when the pin read
+ * was added (the sweep is the githost's since qits-3841), so the two effective pin reads cost no
+ * target url, no oidc client and no new configuration — only a second path on a socket that was
+ * already open. That is the whole reason the pattern scales: the service that would
  * do the pulling is, on this platform, usually a service the orchestrator can already authenticate
  * to.
  *
@@ -142,9 +143,9 @@ import java.util.Optional;
  * free text against the definition, never looked up in it.
  *
  * <p><b>{@code tags.sweep} decommissions git tags, on the platform's git host and on its backup
- * twin alike.</b> qits-projects is the one peer that can reach both addresses today, so it is the
- * one asked; the githost refuses this write until it becomes the writer of repositories
- * (qits-3388). It carries every pin this run read — all FIVE, the
+ * twin alike.</b> The githost owns both addresses, so it is the one asked ({@code POST
+ * /githost/api/gc/tags}, qits-3841); it was qits-projects' {@code POST /projects/api/gc/tags}
+ * until qits-projects-goservice stopped serving that route. It carries every pin this run read — all FIVE, the
  * same {@code pins} object {@link #pinsBody} sends — because a tag can be the thing any one of them
  * protects: a sha a deployment still serves, a version a dependency manifest references, or an
  * image a launch would pull. {@code repos.catalogue} is the iteration set, the same role it plays
@@ -272,6 +273,9 @@ public class GcProcess implements TechnicalProcess {
 
   /** The githost's repository rows, the catalogue the branch sweep runs over (qits-3387). */
   static final String REPOSITORY_RECORDS_PATH = "/githost/api/repository-records";
+
+  /** The githost's tag collection, the tag sweep's door since qits-projects dropped its (qits-3841). */
+  static final String TAGS_SWEEP_PATH = "/githost/api/gc/tags";
 
   private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -450,15 +454,15 @@ public class GcProcess implements TechnicalProcess {
         new StepDefinition(
             TAGS_SWEEP,
             "Decommissioned git tags",
-            PeerTarget.PROJECTS,
+            PeerTarget.GITHOST,
             pinsThen(REPOS_CATALOGUE),
             context ->
                 StepResult.of(
                     context
                         .peers()
                         .post(
-                            PeerTarget.PROJECTS,
-                            "/projects/api/gc/tags",
+                            PeerTarget.GITHOST,
+                            TAGS_SWEEP_PATH,
                             tagsSweepBody(context),
                             config.tagsSweepCallTimeout()),
                     answer -> GcSummaries.tagsSweep(answer.json()))),
@@ -687,8 +691,8 @@ public class GcProcess implements TechnicalProcess {
   }
 
   /**
-   * The five pin answers, re-embedded verbatim under the names qits-artifacts (and now
-   * qits-projects' tag sweep) take them by. Shared by every step that sends the whole pin set
+   * The five pin answers, re-embedded verbatim under the names qits-artifacts (and the githost's
+   * tag sweep) take them by. Shared by every step that sends the whole pin set
    * rather than a single source of it — and, since ticket qits-2138, with the artifacts cleanup
    * doors: the members are {@link GcPins#pinsObject}'s, so the five lines live in exactly one place.
    */

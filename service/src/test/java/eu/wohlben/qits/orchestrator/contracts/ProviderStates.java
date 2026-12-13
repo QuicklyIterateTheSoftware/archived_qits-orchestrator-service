@@ -460,7 +460,7 @@ public class ProviderStates {
                 + "\"removed\":[{\"repositoryId\":\"r-1\",\"repositoryName\":\"qits-ci\","
                 + "\"branch\":\"old-work\"}],\"errors\":[]}"));
     peers.answer(
-        "/projects/api/gc/tags",
+        "/githost/api/gc/tags",
         FakePeers.Scripted.ok(
             "{\"dryRun\":false,\"repositories\":1,\"examined\":1,"
                 + "\"deleted\":[{\"repository\":\"qits-ci\",\"tag\":\"old\",\"host\":true,"
@@ -823,7 +823,7 @@ public class ProviderStates {
         "tags.sweep",
         new SeededStep(
             "POST",
-            "/projects/api/gc/tags",
+            "/githost/api/gc/tags",
             "{\"dryRun\":true,\"deleted\":[],\"errors\":[]}",
             "0 tags decommissioned"));
     steps.put(

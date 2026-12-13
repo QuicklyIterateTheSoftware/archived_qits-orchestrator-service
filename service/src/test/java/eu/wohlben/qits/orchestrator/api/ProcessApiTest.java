@@ -110,7 +110,7 @@ class ProcessApiTest {
                 + "\"removed\":[{\"repositoryId\":\"r-1\",\"repositoryName\":\"qits-ci\","
                 + "\"branch\":\"old-work\"}],\"errors\":[]}"));
     peers.answer(
-        "/projects/api/gc/tags",
+        "/githost/api/gc/tags",
         FakePeers.Scripted.ok(
             "{\"dryRun\":false,\"repositories\":1,\"examined\":1,"
                 + "\"deleted\":[{\"repository\":\"qits-ci\",\"tag\":\"old\",\"host\":true,"
@@ -250,7 +250,7 @@ class ProcessApiTest {
                 "pins.workspaces",
                 "pins.projects"))
         .body("find { it.kind == 'gc' }.steps[15].id", equalTo("tags.sweep"))
-        .body("find { it.kind == 'gc' }.steps[15].target", equalTo("projects"))
+        .body("find { it.kind == 'gc' }.steps[15].target", equalTo("githost"))
         .body(
             "find { it.kind == 'gc' }.steps[15].dependsOn",
             contains(
@@ -480,7 +480,7 @@ class ProcessApiTest {
         .body("steps[14].request.body", containsString("environment/"))
         .body("steps[14].request.body", containsString("release/"))
         .body("steps[14].summary", containsString("removed 1 of 4 branches"))
-        // tags.sweep is not withheld either — qits-projects judges identically on a dry run — and
+        // tags.sweep is not withheld either — the githost judges identically on a dry run — and
         // it carries the same {"pins": {...}} object the plan does, not just one source.
         .body("steps[15].id", equalTo("tags.sweep"))
         .body("steps[15].status", equalTo("SUCCEEDED"))

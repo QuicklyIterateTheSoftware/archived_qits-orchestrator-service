@@ -585,7 +585,7 @@ public class GarbageCollectionRunIT {
     to(slug, StoryPeers.ARTIFACTS, StoryPeers.written(StoryPeers.PLAN_PATH));
     to(slug, StoryPeers.GITHOST, StoryPeers.read(StoryPeers.REPOSITORIES_PATH));
     to(slug, StoryPeers.WORKSPACES, StoryPeers.written(StoryPeers.BRANCHES_PATH));
-    to(slug, StoryPeers.PROJECTS, StoryPeers.written(StoryPeers.TAGS_SWEEP_PATH));
+    to(slug, StoryPeers.GITHOST, StoryPeers.written(StoryPeers.TAGS_SWEEP_PATH));
     // The service-client sweep (qits-878): the deployer's claims read, then qits-idp asked to
     // delete what nothing claims — on a dry run too, because qits-idp honours the flag itself.
     to(slug, StoryPeers.DEPLOYMENTS, StoryPeers.read(StoryPeers.CLAIMS_PATH));

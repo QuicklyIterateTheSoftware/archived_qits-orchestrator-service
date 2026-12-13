@@ -41,7 +41,7 @@ so what comes after it still runs.
 | `containers.build-cache` | containers | `POST /containers/api/gc/build-cache` | usage.before |
 | `repos.catalogue` | githost | `GET /githost/api/repository-records` (the githost owns the repository rows, qits-3387) | — |
 | `branches.sweep` | workspaces | `POST /workspaces/api/gc/branches {dryRun, repositories, keepPrefixes}` | repos.catalogue |
-| `tags.sweep` | projects | `POST /projects/api/gc/tags {dryRun, pins}` | pins.deployments, pins.ci, pins.dependencies, pins.workspaces, pins.projects, repos.catalogue |
+| `tags.sweep` | githost | `POST /githost/api/gc/tags {dryRun, pins}` | pins.deployments, pins.ci, pins.dependencies, pins.workspaces, pins.projects, repos.catalogue |
 | `claims.idp-clients` | deployments | `GET /deployments/api/claims/idp-clients` | — |
 | `idp.service-clients` | idp | `POST /idp/api/gc/service-clients {dryRun, claims}` — FAILED, no request, when the read answered no claims | claims.idp-clients |
 | `mirror.sweep` | mirror | `POST /mirror/api/gc/sweep {pins: {images}, dryRun}` — `{dryRun}` alone when `pins.mirror-images` failed | — |
@@ -104,8 +104,8 @@ honours the flag) and frees no disk, so it hangs off neither `usage.after` plane
 reached with the same `qits` bearer as every other peer.
 
 **`tags.sweep` decommissions git tags, on the platform's git host and its backup twin alike.**
-qits-projects is the one peer that can reach both addresses, so it is the one asked, carrying the
-same `{"pins": {...}}` object `artifacts.plan` sends — every one of the five sources, because a tag
+The githost owns both addresses, so it is the one asked (qits-3841; it was qits-projects'
+`POST /projects/api/gc/tags` until that route was removed), carrying the same `{"pins": {...}}` object `artifacts.plan` sends — every one of the five sources, because a tag
 can be the thing any of them protects: a sha a deployment still serves, a version a manifest
 references, or an image a launch would pull. `repos.catalogue` is its iteration set, the same role
 it plays for `branches.sweep`. All six are fail-closed edges: an unread pin or an unread catalogue
@@ -342,8 +342,8 @@ and overridable by environment without a rebuild.
 | `qits.orchestrator.targets.containers-url` | `https://containers.qits.${QITS_DOMAIN}` | where qits-containers is |
 | `qits.orchestrator.targets.ci-url` | `https://ci.qits.${QITS_DOMAIN}` | where qits-ci is |
 | `qits.orchestrator.targets.deployments-url` | `https://deployments.qits.${QITS_DOMAIN}` | where the deployer is |
-| `qits.orchestrator.targets.projects-url` | `https://projects.qits.${QITS_DOMAIN}` | where the project launch pins and the tag sweep are |
-| `qits.orchestrator.targets.githost-url` | `https://githost.qits.${QITS_DOMAIN}` | where the repository catalogue is (qits-3387) |
+| `qits.orchestrator.targets.projects-url` | `https://projects.qits.${QITS_DOMAIN}` | where the project launch pins are |
+| `qits.orchestrator.targets.githost-url` | `https://githost.qits.${QITS_DOMAIN}` | where the repository catalogue (qits-3387) and the tag sweep (qits-3841) are |
 | `qits.orchestrator.targets.workspaces-url` | `https://workspaces.qits.${QITS_DOMAIN}` | where branch semantics live |
 | `qits.orchestrator.targets.maintenance-url` | `https://maintenance.qits.${QITS_DOMAIN}` | where the dependency pins are |
 | `qits.orchestrator.targets.idp-url` | `https://idp.qits.${QITS_DOMAIN}` | where the service-client store is |

@@ -26,12 +26,12 @@ public final class PeerTarget {
   /** qits-platform-deployments — the image shas a restart or a rollback would pull. */
   public static final String DEPLOYMENTS = "deployments";
 
-  /** qits-projects — the project launch pins and the tag sweep. */
+  /** qits-projects — the project launch pins. */
   public static final String PROJECTS = "projects";
 
   /**
    * qits-githost-goservice — the repository catalogue the branch sweep runs over, since the githost
-   * owns the repository rows (qits-3387).
+   * owns the repository rows (qits-3387), and the tag sweep (qits-3841).
    */
   public static final String GITHOST = "githost";
 

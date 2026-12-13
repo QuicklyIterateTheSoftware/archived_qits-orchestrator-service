@@ -138,7 +138,7 @@
       {
         "id": "tags.sweep",
         "name": "Decommissioned git tags",
-        "target": "projects",
+        "target": "githost",
         "dependsOn": [
           "pins.deployments",
           "pins.ci",

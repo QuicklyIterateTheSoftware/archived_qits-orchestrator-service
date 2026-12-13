@@ -141,7 +141,7 @@ public class PeerClient {
 
   /**
    * A POST with its own read timeout, for the calls this process knows in advance are slower than
-   * the rest — qits-projects' tag sweep, which can walk dozens of repositories and push to GitHub,
+   * the rest — the githost's tag sweep, which can walk dozens of repositories and push to GitHub,
    * and qits-mirror's sweep, which evicts and unlinks synchronously inside the request. Every other
    * caller goes through the three-argument {@link #post}, which uses {@link #callTimeout}.
    */

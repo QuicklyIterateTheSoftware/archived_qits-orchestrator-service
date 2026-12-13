@@ -47,7 +47,7 @@ import java.util.Optional;
  * containers.build-cache       qits-containers               POST /containers/api/gc/build-cache
  * repos.catalogue              qits-githost                  GET  /githost/api/repository-records
  * branches.sweep               qits-workspaces               POST /workspaces/api/gc/branches
- * tags.sweep                   qits-projects                 POST /projects/api/gc/tags
+ * tags.sweep                   qits-githost                  POST /githost/api/gc/tags
  * claims.idp-clients           qits-platform-deployments     GET  /deployments/api/claims/idp-clients
  * idp.service-clients          qits-idp                      POST /idp/api/gc/service-clients
  * mirror.sweep                 qits-mirror                   POST /mirror/api/gc/sweep
@@ -137,10 +137,13 @@ public final class StoryPeers {
   /** The image shas a restart or a rollback would pull. */
   public static final String DEPLOYMENTS = "qits-platform-deployments";
 
-  /** The project launch pins and the tag sweep. */
+  /** The project launch pins. */
   public static final String PROJECTS = "qits-projects";
 
-  /** The repository catalogue the branch sweep runs over, since the githost owns it (qits-3387). */
+  /**
+   * The repository catalogue the branch sweep runs over, since the githost owns it (qits-3387), and
+   * the tag sweep (qits-3841).
+   */
   public static final String GITHOST = "qits-githost";
 
   /** Branch semantics, and the merged-branch sweep that owns them. */
@@ -183,7 +186,7 @@ public final class StoryPeers {
   public static final String SWEEP_PATH = "/artifacts/api/gc/sweep";
   public static final String REPOSITORIES_PATH = "/githost/api/repository-records";
   public static final String BRANCHES_PATH = "/workspaces/api/gc/branches";
-  public static final String TAGS_SWEEP_PATH = "/projects/api/gc/tags";
+  public static final String TAGS_SWEEP_PATH = "/githost/api/gc/tags";
   public static final String TOKEN_PATH = "/idp/token";
   public static final String CLAIMS_PATH = "/deployments/api/claims/idp-clients";
   public static final String SERVICE_CLIENTS_PATH = "/idp/api/gc/service-clients";

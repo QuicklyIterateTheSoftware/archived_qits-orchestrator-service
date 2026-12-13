@@ -52,7 +52,7 @@ class GcProcessTest {
   private static final String BUILD_CACHE = "/containers/api/gc/build-cache";
   private static final String CATALOGUE = "/githost/api/repository-records";
   private static final String BRANCHES = "/workspaces/api/gc/branches";
-  private static final String TAGS = "/projects/api/gc/tags";
+  private static final String TAGS = "/githost/api/gc/tags";
   private static final String CLAIMS = "/deployments/api/claims/idp-clients";
   private static final String SERVICE_CLIENTS = "/idp/api/gc/service-clients";
   private static final String MIRROR_IMAGE_PINS = "/maintenance/api/pins/images";
@@ -442,7 +442,7 @@ class GcProcessTest {
     // The answer is stored whole, which is what an investigation reads.
     assertTrue(steps.get("containers.images").responseBody.contains("bytesReclaimed"));
     assertEquals(
-        "http://dev-qits-projects:8080/projects/api/gc/tags", steps.get("tags.sweep").requestUrl);
+        "http://dev-qits-githost-goservice:8080/githost/api/gc/tags", steps.get("tags.sweep").requestUrl);
     assertEquals("POST", steps.get("tags.sweep").requestMethod);
     // The claims are read from the deployer, the sweep is asked of qits-idp — the eighth target.
     assertEquals(
@@ -1196,7 +1196,7 @@ class GcProcessTest {
     assertNull(steps.get("usage.after").error);
     // …and so does the registry's closing measurement, which hangs off the withheld step alone.
     assertEquals(RunStatus.SUCCEEDED.name(), steps.get("artifacts.usage.after").status);
-    // TAGS.SWEEP IS NOT WITHHELD EITHER, the same reasoning: qits-projects judges identically on a
+    // TAGS.SWEEP IS NOT WITHHELD EITHER, the same reasoning: the githost judges identically on a
     // dry run and deletes nothing.
     assertEquals(RunStatus.SUCCEEDED.name(), steps.get("tags.sweep").status);
     assertTrue(json(peers.bodiesFor(TAGS).getFirst()).get("dryRun").asBoolean());
