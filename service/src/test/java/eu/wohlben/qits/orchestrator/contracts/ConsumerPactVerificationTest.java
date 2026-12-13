@@ -97,9 +97,14 @@ class ConsumerPactVerificationTest {
    * is gc, scan and sbom-check; the landing part of qits-2490 regenerates the pact from the new
    * golden masters.
    *
-   * <p>qits-landing-app 2026.1127.94826's two gc {@code getProcessRun} entries (every deleter's
-   * {@code dependsOn} fixed at six edges, one of them the retired {@code pins.ci}) are gone: the
-   * pinned and deployed 2026.1213.212132 pins five, so both rows verify for real (qits-3878).
+   * <p>qits-landing-app 2026.1127.94826 pins a gc run's {@code getProcessRun} under {@code a finished
+   * gc dry run} and {@code a running gc run} with every deleter's {@code dependsOn} at exactly SIX
+   * edges — its own edge and the five pin reads, the length of the recording it was generated from.
+   * qits-ci is retired and {@code pins.ci} went with it (qits-3874), so a deleter now carries five
+   * edges. The pinned and active 2026.1213.212132 already pins five, but 2026.1127.94826 is still
+   * the pact of landing's rollback deployment (2026.1213.193519), which the release gate fetches
+   * into {@code QITS_DEPLOYED_PACTS_DIR} and verifies too (qits-3878). Both entries end when no
+   * deployed or rollback landing version carries the 2026.1127.94826 pact any more.
    */
   static final List<KnownWrong> KNOWN_WRONG =
       List.of(
@@ -109,7 +114,23 @@ class ConsumerPactVerificationTest {
               "show-orchestrator-process: listProcesses",
               null,
               "the row pins the process listing to one entry; the orchestrator lists gc, scan and"
-                  + " sbom-check since qits-2490, whose landing part re-records it"));
+                  + " sbom-check since qits-2490, whose landing part re-records it"),
+          new KnownWrong(
+              "qits-landing-app",
+              "2026.1127.94826",
+              "show-orchestrator-process: getProcessRun",
+              "a finished gc dry run",
+              "the row pins every deleter's dependsOn to six edges; pins.ci is gone since qits-3874"
+                  + " (qits-ci retired), so they carry five; still verified as landing's rollback"
+                  + " pact (qits-3878) until 2026.1127.94826 is no longer deployed or rollback"),
+          new KnownWrong(
+              "qits-landing-app",
+              "2026.1127.94826",
+              "show-orchestrator-process: getProcessRun",
+              "a running gc run",
+              "the row pins every deleter's dependsOn to six edges; pins.ci is gone since qits-3874"
+                  + " (qits-ci retired), so they carry five; still verified as landing's rollback"
+                  + " pact (qits-3878) until 2026.1127.94826 is no longer deployed or rollback"));
 
   @Inject ProviderStates states;
 
