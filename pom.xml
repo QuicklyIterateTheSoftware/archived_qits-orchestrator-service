@@ -62,13 +62,13 @@
         <qits.db-core.version>2026.1107.191249</qits.db-core.version>
         <!-- The v7 id generator, qits-2910. -->
         <qits.id-core.version>2026.1130.221817</qits.id-core.version>
-        <qits.auth-core.version>2026.1210.75731</qits.auth-core.version>
+        <qits.auth-core.version>2026.1214.5827</qits.auth-core.version>
         <qits.arch-rules.version>2026.1130.202517</qits.arch-rules.version>
         <!-- Service-to-service HTTP that says who is calling: QitsHttpClients.wrap turns a raw
              java.net.http.HttpClient into one that opens a CLIENT span and sends traceparent plus
              X-Qits-Caller; the server filter (jandex-discovered off this jar alone) records an
              inbound caller on the server span. Not released yet (qits-1198). -->
-        <qits.http-core.version>2026.1210.75731</qits.http-core.version>
+        <qits.http-core.version>2026.1214.5827</qits.http-core.version>
         <!-- qits-telemetry-core (epic qits-428): the three OTLP/HTTP exporters as CDI beans whose
              header supplier carries the `qits` oidc client's current bearer, so spans, logs and
              metrics reach qits-observability at its edge host. Published by
@@ -86,7 +86,7 @@
              does not serve is a build that only works on a machine with the right ~/.m2. This is
              the pin the siblings carry (qits-projects, qits-workspaces and
              qits-maintenance all sit on it). -->
-        <qits.eventstream.version>2026.1210.200248</qits.eventstream.version>
+        <qits.eventstream.version>2026.1214.142102</qits.eventstream.version>
         <!-- The user-story framework (test scope). This repository's story catalogue is five IT
              classes (api.TokenValidationBootstrapIT plus service/…/stories/**), so a
              `mvn verify -DskipITs=false -Dit.test=<those five>` also regenerates
@@ -175,7 +175,7 @@
         <!-- qits-certificates-client (qits-3258): the public certificate held in memory, fetched
              from qits-certificates and served per handshake, so a new one needs no restart. Test
              scope: qits-certificates' golden masters, which its consumer pact is built from. -->
-        <qits.certificates-client.version>2026.1210.90327</qits.certificates-client.version>
+        <qits.certificates-client.version>2026.1214.142000</qits.certificates-client.version>
         <qits.certificates-golden-masters.version>2026.1211.95247</qits.certificates-golden-masters.version>
     </properties>
 
