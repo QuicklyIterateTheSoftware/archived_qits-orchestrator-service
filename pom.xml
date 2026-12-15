@@ -122,7 +122,7 @@
         <qits.projects-golden-masters.version>2026.1209.200940</qits.projects-golden-masters.version>
         <!-- qits-githost-goservice's, for repos.catalogue (qits-3387): the first version recording
              `declared` on listRepositoryRecords. -->
-        <qits.githost-golden-masters.version>2026.1213.220939</qits.githost-golden-masters.version>
+        <qits.githost-golden-masters.version>2026.1215.14125</qits.githost-golden-masters.version>
         <qits.idp-golden-masters.version>2026.1211.202737</qits.idp-golden-masters.version>
         <!-- qits-mirror's, for mirror.sweep (qits-2253): the first version recording sweepGc. -->
         <qits.mirror-golden-masters.version>2026.1209.211010</qits.mirror-golden-masters.version>
