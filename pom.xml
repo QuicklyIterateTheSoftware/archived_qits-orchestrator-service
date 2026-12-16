@@ -175,7 +175,7 @@
         <!-- qits-certificates-client (qits-3258): the public certificate held in memory, fetched
              from qits-certificates and served per handshake, so a new one needs no restart. Test
              scope: qits-certificates' golden masters, which its consumer pact is built from. -->
-        <qits.certificates-client.version>2026.1216.95133</qits.certificates-client.version>
+        <qits.certificates-client.version>2026.1216.112301</qits.certificates-client.version>
         <qits.certificates-golden-masters.version>2026.1211.95247</qits.certificates-golden-masters.version>
     </properties>
 
