@@ -62,13 +62,13 @@
         <qits.db-core.version>2026.1107.191249</qits.db-core.version>
         <!-- The v7 id generator, qits-2910. -->
         <qits.id-core.version>2026.1130.221817</qits.id-core.version>
-        <qits.auth-core.version>2026.1214.5827</qits.auth-core.version>
+        <qits.auth-core.version>2026.1216.92249</qits.auth-core.version>
         <qits.arch-rules.version>2026.1130.202517</qits.arch-rules.version>
         <!-- Service-to-service HTTP that says who is calling: QitsHttpClients.wrap turns a raw
              java.net.http.HttpClient into one that opens a CLIENT span and sends traceparent plus
              X-Qits-Caller; the server filter (jandex-discovered off this jar alone) records an
              inbound caller on the server span. Not released yet (qits-1198). -->
-        <qits.http-core.version>2026.1214.5827</qits.http-core.version>
+        <qits.http-core.version>2026.1216.92249</qits.http-core.version>
         <!-- qits-telemetry-core (epic qits-428): the three OTLP/HTTP exporters as CDI beans whose
              header supplier carries the `qits` oidc client's current bearer, so spans, logs and
              metrics reach qits-observability at its edge host. Published by
@@ -171,7 +171,7 @@
         <!-- qits-ingress-core (qits-3260): TLS on 443 from the deployer's certificate, and the gate
              that takes over the private edge's credential checks. Off until the deployer hands
              over the certificate (tls: wildcard), decided at run time. -->
-        <qits.ingress-core.version>2026.1209.170101</qits.ingress-core.version>
+        <qits.ingress-core.version>2026.1216.92249</qits.ingress-core.version>
         <!-- qits-certificates-client (qits-3258): the public certificate held in memory, fetched
              from qits-certificates and served per handshake, so a new one needs no restart. Test
              scope: qits-certificates' golden masters, which its consumer pact is built from. -->
