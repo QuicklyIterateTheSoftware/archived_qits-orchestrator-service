@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import eu.wohlben.qits.eventstream.contracts.PublishedEvents;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.security.TestSecurity;
@@ -73,6 +74,15 @@ import org.junit.jupiter.api.Test;
  * committed {@code .json} no interaction produces any more. {@code -Dgolden.update=true} (or {@code
  * QITS_GOLDEN_UPDATE=true}) rewrites instead, and deletes such stale files; see {@link
  * GoldenFiles}.
+ *
+ * <p><b>Each operation's entry names the events its request published</b> (qits-3410): {@code
+ * "publishes"}, the sorted distinct {@code QitsEvent.name()}s {@link PublishedEvents} saw between
+ * the state being set up and the response being read, before {@link
+ * ProviderStates#awaitNoActiveRun} waits the run out (and closes a seeded one), so nothing the state
+ * or that wait does counts. Written only where the list is not empty; {@code "publishesRecorded":
+ * true} at the top says the index carries the key at all. The shipped {@code RunEventAnnouncer} is
+ * the announcer here, and the bus, dark in {@code %test}, tells its observers before the enabled
+ * check. {@link #OFF_REQUEST_THREAD} are never named.
  */
 @QuarkusTest
 @TestProfile(ContractProfile.class)
@@ -316,6 +326,18 @@ class GoldenMasterRecordingTest {
 
   @Inject ProviderStates states;
 
+  /** The bus's test observer: which events one recorded request published (qits-3410). */
+  @Inject PublishedEvents published;
+
+  /**
+   * The events no {@code publishes} names, because the request never publishes them itself: a
+   * started run's steps are run by {@code RunExecutor}'s worker, which announces each step's
+   * transition whenever it gets there — inside the window on one run and after it on another. The
+   * opening {@code ProcessRunChanged} is announced on the request's thread before the 202, so it is
+   * recorded (the worker's closing one carries the same name and changes nothing).
+   */
+  static final Set<String> OFF_REQUEST_THREAD = Set.of("ProcessRunStepChanged");
+
   /**
    * The committed index's frozen params, slug → param → frozen value: what pins a param's frozen id
    * number ({@link Freezer#seed(Map, Map)}), read once before recording.
@@ -373,6 +395,7 @@ class GoldenMasterRecordingTest {
       } else {
         frozen.put("listFilteredTo", interaction.listFilteredTo());
       }
+      putPublishes(operation, recorded.publishes());
       if (indexOperations
               .computeIfAbsent(slug, k -> new TreeMap<>())
               .put(interaction.operationId(), operation)
@@ -387,6 +410,7 @@ class GoldenMasterRecordingTest {
     ObjectNode index = JsonNodeFactory.instance.objectNode();
     index.put("formatVersion", FORMAT_VERSION);
     index.put("provider", PROVIDER);
+    index.put("publishesRecorded", true);
     ArrayNode stateArray = index.putArray("states");
     indexStates.forEach(
         (slug, state) -> {
@@ -423,13 +447,34 @@ class GoldenMasterRecordingTest {
     }
   }
 
-  /** One interaction's frozen answer, its frozen params and what was frozen where. */
-  record Recorded(JsonNode body, ObjectNode params, Freezer freezer) {}
+  /**
+   * One interaction's frozen answer, its frozen params, what was frozen where, and the events its
+   * request published.
+   */
+  record Recorded(JsonNode body, ObjectNode params, Freezer freezer, List<String> publishes) {}
+
+  /**
+   * An operation's {@code publishes}: the sorted distinct event names its request published, less
+   * {@link #OFF_REQUEST_THREAD}, and no key at all when that leaves none. Package-private for
+   * {@link GoldenMasterPublishesTest}.
+   */
+  static void putPublishes(ObjectNode operation, List<String> publishes) {
+    List<String> names =
+        new TreeSet<>(publishes).stream().filter(n -> !OFF_REQUEST_THREAD.contains(n)).toList();
+    if (!names.isEmpty()) {
+      operation.set("publishes", strings(names));
+    }
+  }
 
   private Recorded record(Interaction interaction) throws IOException {
     Map<String, String> params = states.params(interaction.state());
 
     Response response;
+    List<String> publishes;
+    // The window is this one request: opened after the state is set up, so nothing it published
+    // counts, and closed once the answer is read, before the wait for the run (and the close of a
+    // seeded one).
+    published.start();
     try {
       var request = given().header("Accept", "application/json").queryParams(interaction.query());
       if (interaction.body() != null) {
@@ -440,6 +485,7 @@ class GoldenMasterRecordingTest {
       }
       response = request.when().request(interaction.method(), expand(interaction.path(), params));
     } finally {
+      publishes = published.stop();
       // A start leaves its run on the executor; nothing after this may find it RUNNING.
       states.awaitNoActiveRun();
     }
@@ -467,7 +513,7 @@ class GoldenMasterRecordingTest {
                 committedParams.getOrDefault(ProviderStates.slug(interaction.state()), Map.of()));
     ObjectNode frozenParams = JsonNodeFactory.instance.objectNode();
     params.forEach((k, v) -> frozenParams.put(k, freezer.freezeParam(v)));
-    return new Recorded(freezer.freeze(body), frozenParams, freezer);
+    return new Recorded(freezer.freeze(body), frozenParams, freezer, publishes);
   }
 
   /**
