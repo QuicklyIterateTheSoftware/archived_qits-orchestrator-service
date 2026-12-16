@@ -7,7 +7,7 @@
     <parent>
         <groupId>eu.wohlben.qits</groupId>
         <artifactId>qits-platform-orchestrator</artifactId>
-        <version>2026.1215.174941</version>
+        <version>2026.1216.102221</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
