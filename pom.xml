@@ -119,7 +119,7 @@
         <qits.deployments-golden-masters.version>2026.1216.174828</qits.deployments-golden-masters.version>
         <qits.maintenance-golden-masters.version>2026.1216.220434</qits.maintenance-golden-masters.version>
         <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
-        <qits.projects-golden-masters.version>2026.1216.140923</qits.projects-golden-masters.version>
+        <qits.projects-goservice-golden-masters.version>2026.1216.163203</qits.projects-goservice-golden-masters.version>
         <!-- qits-githost-goservice's, for repos.catalogue (qits-3387): the first version recording
              `declared` on listRepositoryRecords. -->
         <qits.githost-golden-masters.version>2026.1215.14125</qits.githost-golden-masters.version>
@@ -344,8 +344,8 @@
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>
-                <artifactId>qits-projects-golden-masters</artifactId>
-                <version>${qits.projects-golden-masters.version}</version>
+                <artifactId>qits-projects-goservice-golden-masters</artifactId>
+                <version>${qits.projects-goservice-golden-masters.version}</version>
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>

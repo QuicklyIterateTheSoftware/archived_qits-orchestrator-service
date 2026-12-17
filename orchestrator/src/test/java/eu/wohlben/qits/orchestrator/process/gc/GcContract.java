@@ -111,7 +111,7 @@ final class GcContract {
       GoldenMasters.of("qits-maintenance-service", "qits-maintenance");
   static final GoldenMasters WORKSPACES =
       GoldenMasters.of("qits-workspaces-goservice", "qits-workspaces");
-  static final GoldenMasters PROJECTS = GoldenMasters.of("qits-projects-service", "qits-projects");
+  static final GoldenMasters PROJECTS = GoldenMasters.of("qits-projects-goservice", "qits-projects");
   static final GoldenMasters GITHOST = GoldenMasters.of("qits-githost-goservice", "qits-githost");
   static final GoldenMasters IDP = GoldenMasters.of("qits-idp-service", "qits-idp");
   static final GoldenMasters MIRROR = GoldenMasters.of("qits-mirror-service", "qits-mirror");
@@ -201,7 +201,7 @@ final class GcContract {
           row(PeerTarget.WORKSPACES, GcProcess.BRANCHES_SWEEP, "repositories with merged branches",
               "sweepBranches", GcContract::catalogueFromBody,
               "removed[]", "branchesExamined", "repositoriesExamined", "errors[]", "dryRun"),
-          // qits-projects-service
+          // qits-projects-goservice
           row(PeerTarget.PROJECTS, GcProcess.PINS_PROJECTS, "an agent launch image in use",
               "listLaunchPins", NOTHING, "pins[]"),
           // qits-githost-goservice: the repository catalogue, the githost's rows since it owns

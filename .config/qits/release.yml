@@ -33,7 +33,7 @@ contracts:
     qits-deployments-service: { packages: [maven] }
     qits-maintenance-service: { packages: [maven] }
     qits-workspaces-goservice: { packages: [maven] }
-    qits-projects-service: { packages: [maven] }
+    qits-projects-goservice: { packages: [maven] }
     # The repository catalogue the branch sweep runs over (qits-3387).
     qits-githost-goservice: { packages: [maven] }
     qits-idp-service: { packages: [maven] }
