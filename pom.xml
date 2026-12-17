@@ -116,19 +116,19 @@
         <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
         <qits.containers-golden-masters.version>2026.1210.152914</qits.containers-golden-masters.version>
         <qits.artifacts-goservice-golden-masters.version>2026.1213.221827</qits.artifacts-goservice-golden-masters.version>
-        <qits.deployments-golden-masters.version>2026.1211.125436</qits.deployments-golden-masters.version>
-        <qits.maintenance-golden-masters.version>2026.1212.92420</qits.maintenance-golden-masters.version>
+        <qits.deployments-golden-masters.version>2026.1216.174828</qits.deployments-golden-masters.version>
+        <qits.maintenance-golden-masters.version>2026.1216.220434</qits.maintenance-golden-masters.version>
         <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
-        <qits.projects-golden-masters.version>2026.1209.200940</qits.projects-golden-masters.version>
+        <qits.projects-golden-masters.version>2026.1216.140923</qits.projects-golden-masters.version>
         <!-- qits-githost-goservice's, for repos.catalogue (qits-3387): the first version recording
              `declared` on listRepositoryRecords. -->
         <qits.githost-golden-masters.version>2026.1215.14125</qits.githost-golden-masters.version>
         <qits.idp-golden-masters.version>2026.1215.110042</qits.idp-golden-masters.version>
         <!-- qits-mirror's, for mirror.sweep (qits-2253): the first version recording sweepGc. -->
-        <qits.mirror-golden-masters.version>2026.1209.211010</qits.mirror-golden-masters.version>
+        <qits.mirror-golden-masters.version>2026.1216.170055</qits.mirror-golden-masters.version>
         <!-- qits-toggles', for toggles.retirement (qits-2703): the first version recording
              runToggleRetirement. A first adoption, so no bump brought it. -->
-        <qits.toggles-golden-masters.version>2026.1208.131621</qits.toggles-golden-masters.version>
+        <qits.toggles-golden-masters.version>2026.1216.165729</qits.toggles-golden-masters.version>
         <qits.maven.repository.url>https://registry.qits.wohlben.eu/artifacts/maven/maven</qits.maven.repository.url>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
