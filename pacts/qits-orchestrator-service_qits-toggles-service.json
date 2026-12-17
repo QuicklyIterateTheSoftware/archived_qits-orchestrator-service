@@ -55,7 +55,7 @@
             "failed": [],
             "filed": [
               {
-                "slug": "maintenance-go",
+                "slug": "toggles-smoke",
                 "ticket": "qits-100"
               }
             ],
