@@ -118,7 +118,7 @@
         <qits.artifacts-goservice-golden-masters.version>2026.1213.221827</qits.artifacts-goservice-golden-masters.version>
         <qits.deployments-golden-masters.version>2026.1216.174828</qits.deployments-golden-masters.version>
         <qits.maintenance-golden-masters.version>2026.1217.174603</qits.maintenance-golden-masters.version>
-        <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
+        <qits.workspaces-golden-masters.version>2026.1217.220511</qits.workspaces-golden-masters.version>
         <qits.projects-goservice-golden-masters.version>2026.1217.124034</qits.projects-goservice-golden-masters.version>
         <!-- qits-githost-goservice's, for repos.catalogue (qits-3387): the first version recording
              `declared` on listRepositoryRecords. -->
@@ -128,7 +128,7 @@
         <qits.mirror-golden-masters.version>2026.1216.170055</qits.mirror-golden-masters.version>
         <!-- qits-toggles', for toggles.retirement (qits-2703): the first version recording
              runToggleRetirement. A first adoption, so no bump brought it. -->
-        <qits.toggles-golden-masters.version>2026.1217.141757</qits.toggles-golden-masters.version>
+        <qits.toggles-golden-masters.version>2026.1217.203100</qits.toggles-golden-masters.version>
         <qits.maven.repository.url>https://registry.qits.wohlben.eu/artifacts/maven/maven</qits.maven.repository.url>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
