@@ -117,7 +117,7 @@
         <qits.containers-golden-masters.version>2026.1210.152914</qits.containers-golden-masters.version>
         <qits.artifacts-goservice-golden-masters.version>2026.1213.221827</qits.artifacts-goservice-golden-masters.version>
         <qits.deployments-golden-masters.version>2026.1216.174828</qits.deployments-golden-masters.version>
-        <qits.maintenance-golden-masters.version>2026.1216.220434</qits.maintenance-golden-masters.version>
+        <qits.maintenance-golden-masters.version>2026.1217.174603</qits.maintenance-golden-masters.version>
         <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
         <qits.projects-goservice-golden-masters.version>2026.1217.124034</qits.projects-goservice-golden-masters.version>
         <!-- qits-githost-goservice's, for repos.catalogue (qits-3387): the first version recording
