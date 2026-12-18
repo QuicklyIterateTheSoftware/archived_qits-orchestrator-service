@@ -115,7 +115,7 @@
              pin. The pact-jvm version comes with qits-pact-consumer. -->
         <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
         <qits.containers-golden-masters.version>2026.1210.152914</qits.containers-golden-masters.version>
-        <qits.artifacts-goservice-golden-masters.version>2026.1213.221827</qits.artifacts-goservice-golden-masters.version>
+        <qits.artifacts-goservice-golden-masters.version>2026.1218.184927</qits.artifacts-goservice-golden-masters.version>
         <qits.deployments-golden-masters.version>2026.1216.174828</qits.deployments-golden-masters.version>
         <qits.maintenance-golden-masters.version>2026.1217.174603</qits.maintenance-golden-masters.version>
         <qits.workspaces-golden-masters.version>2026.1217.220511</qits.workspaces-golden-masters.version>
